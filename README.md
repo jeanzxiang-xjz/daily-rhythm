@@ -1,6 +1,6 @@
 # Daily Rhythm
 
-A visual study of the glass time-wheel from the Xiaohongshu post 《玻璃时轮：转动一天的声音》 by 界面之外. This is not an official site, product, or asset pack. The ambient track is the audio from that clip.
+A visual study of the glass time-wheel from the Xiaohongshu post 《玻璃时轮：转动一天的声音》 by 界面之外. This is not an official site, product, or asset pack. The sounds are cut from the audio of that clip (see Sound below).
 
 The bottom-right 「暂停」 / 「自动播放」 controls in the source stills belong to the Xiaohongshu player. They are not part of this page.
 
@@ -16,9 +16,9 @@ Then open [http://127.0.0.1:4173](http://127.0.0.1:4173).
 
 On a phone-sized window the scene is full bleed, 9:16. On a wider screen it sits centered, with the rest of the window letterboxed.
 
-The day advances on its own, about one hour every two seconds, and loops. Browsers usually block sound until a gesture: click or tap the scene once and the ambient loop starts. Click again to pause the wheel. Drag vertically (or scroll) to scrub. Arrow keys nudge the hour. Space toggles play.
+On a first visit a short card explains what the page is and asks for one tap on Begin (browsers block sound until a gesture). The wheel then turns from midnight to the current hour, playing the day so far, and settles on Now. The rest is in the next section.
 
-Freeze a frame for comparison:
+Freeze a frame for comparison (these hide all controls and never start sound, so they stay pixel-identical to the visual study):
 
 - [http://127.0.0.1:4173/?hour=8&still=1](http://127.0.0.1:4173/?hour=8&still=1)
 - [http://127.0.0.1:4173/?hour=10&still=1](http://127.0.0.1:4173/?hour=10&still=1)
@@ -26,6 +26,42 @@ Freeze a frame for comparison:
 - [http://127.0.0.1:4173/?hour=15&still=1](http://127.0.0.1:4173/?hour=15&still=1)
 - [http://127.0.0.1:4173/?hour=14.533&still=1](http://127.0.0.1:4173/?hour=14.533&still=1) (the like-for-like frame for the 15:00 reference, which was captured at about 14:32)
 - [http://127.0.0.1:4173/?hour=18&still=1](http://127.0.0.1:4173/?hour=18&still=1)
+
+## Interaction and sound model
+
+One value, the hour on the wheel, drives the glass, the caption and the sound. Every way of moving it goes through the same motion code, so the same hour crossing makes the same tick or chime whatever caused it.
+
+| Mode | What it means | How you get there |
+| --- | --- | --- |
+| Live | The wheel rests on the current local hour and steps forward at each real hour. The Now button shows the exact time. | After Begin, or the Now button (`N`, `Home`) |
+| Preview | The day plays forward by itself, one hour per 1.85 s, looping. | Preview the day button, `Space` |
+| Exploring | You hold the wheel. It always comes to rest on a whole hour. | Drag, scroll, arrow keys, tap a cell |
+
+| Input | Result |
+| --- | --- |
+| Drag up or down, or scroll | Turns time. The ring edge follows the finger 1:1, down means later. On release it keeps a little momentum and clicks into the nearest hour. |
+| Tap a cell | Glides to that state. Tapping the lit cell replays its note. Tapping elsewhere does nothing. |
+| `↑` `↓` / `←` `→` | One hour. With `Shift`, one state (three hours). |
+| `Space` | Preview on or off. |
+| `N` or `Home` | Back to Now. |
+| `M` | Sound on or off. |
+
+Play and Sound are separate on purpose: Play is motion, Sound is audio. Muting never stops the wheel and pausing never silences the state.
+
+### Sound
+
+The source clip is not an ambient loop. It is about 19 s of silence-separated events: dry ticks around 2.3 kHz and tuned glass notes (B4 E5 F#5 A5 B5). `scripts/build-sprite.py` cuts the clean ones into `audio/glass-sprite.wav` plus `audio/glass-sprite.json`, and `audio.js` plays them:
+
+- Tick: one at every whole hour the wheel passes, quieter when slow, never faster than about 28 per second. Silent in Live mode.
+- Chime: a glass note when the wheel enters a new state. Pitch tracks how activated the state is, so the day draws an arc: Sleep B4, Rest D5, Breathe F#5, Focus A5, Energy B5, Stress D6, then Burnout A4 and Calm E5. At most five per second.
+- Bed: a quiet pad on the same pitch, filtered and breathing at a state-specific rate (slow swell for Breathe, a tense pulse for Stress, a dark drone for Burnout). It blends with the same continuous value as the cells, so it crosses over while they do.
+- Buttons: a soft tick.
+
+Nothing plays before Begin. The Sound choice is remembered. Sound pauses when the tab is hidden.
+
+The caption under the time says what the state means in the day. That copy, in English and Chinese, is proposed wording and not from the source clip. The page picks Chinese when the browser language is Chinese; force it with `?lang=zh` or `?lang=en`. `?now=14:32` (or `14:32:50`) fakes the clock for testing.
+
+The wheel reads the nearest hour, as in the source: at 14:32 it shows 15:00 and Stress, while the Now button says 14:32. Live mode therefore rests on the current whole hour (14:00, Energy) so the two never contradict.
 
 ## What the wheel is
 

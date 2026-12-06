@@ -107,21 +107,13 @@ const marksEl = document.getElementById("marks");
 const dial = document.getElementById("dial");
 const sub = document.getElementById("sub");
 const skyCanvas = document.getElementById("sky");
-const bed = document.getElementById("bed");
-const hint = document.getElementById("hint");
 
-let hour = params.has("hour") ? Number(params.get("hour")) : 10;
+let hour = params.has("hour") ? Number(params.get("hour")) : frozen ? 10 : 0;
 if (!Number.isFinite(hour)) hour = 10;
 hour = ((hour % 24) + 24) % 24;
 
-let playing = !frozen && !reduced;
-let audioOn = false;
-let armed = false;
-let dragging = false;
-let dragY = 0;
-let dragHour = 0;
-
 if (frozen || reduced) document.body.classList.add("is-still");
+if (frozen) document.body.classList.add("is-frozen");
 
 function fit() {
   const s = Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920);
@@ -856,6 +848,13 @@ function hubLight(cell, u, d, s) {
   cell.hub.setAttribute("opacity", (CFG.hubGain * s + prof.gain * mid).toFixed(3));
 }
 
+/** Continuous index on the 8-state ring: integer when a state is fully active. */
+function kfAt(cur) {
+  const t = cur + 0.5 - CFG.turnShift;
+  const j = Math.round(t / 3);
+  return j - 1 + smooth((t - 3 * j + 0.5) / 1);
+}
+
 function render(current) {
   const cur = wrapHour(current);
   const shown = Math.floor(cur + 0.5) % 24;
@@ -890,9 +889,7 @@ function render(current) {
     el.setAttribute("font-weight", near > 0.5 ? "500" : "400");
   });
 
-  const t = cur + 0.5 - CFG.turnShift;
-  const j = Math.round(t / 3);
-  const kf = j - 1 + smooth((t - 3 * j + 0.5) / 1);
+  const kf = kfAt(cur);
 
   const order = cells
     .map((cell, i) => {
@@ -1037,18 +1034,97 @@ function render(current) {
   });
 }
 
-let last = performance.now();
-function frameLoop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  if (playing && !dragging) hour = wrapHour(hour + dt * CFG.hoursPerSecond);
-  render(hour);
-  requestAnimationFrame(frameLoop);
-}
+/* ---------- Product model ----------
+ * One value drives everything: `hour`. Visuals, sound and captions all read it.
+ *   mode  intro    waiting for Begin, wheel at midnight
+ *         wind     the day turns from midnight to now ("today so far")
+ *         live     the wheel rests on the current local hour and steps forward
+ *                  at each real hour boundary (the wheel reads whole hours)
+ *         preview  the day plays forward on its own, looping
+ *         explore  the person holds the wheel; it rests on whole hours
+ * Every way of moving (drag, wheel, keys, tap a cell, Now, Preview) goes through
+ * the same motion state, so ticks and chimes fire from the wheel itself and
+ * behave the same whatever caused the move.
+ */
+
+const COPY = {
+  en: {
+    title: "A day, in eight states.",
+    lede: "Each state lasts three hours. The glass wheel turns to show where you are in the day, and every state has its own sound.",
+    how: [
+      ["TURN", "Drag up or down to move through time."],
+      ["JUMP", "Tap a cell to go straight to that state."],
+      ["LISTEN", "A tick at every hour, a glass note at every new state."],
+    ],
+    begin: "Begin",
+    fine: "Sound is on by default. You can mute it any time.",
+    modes: { intro: "", wind: "Today so far", live: "Live", preview: "Preview", explore: "Exploring" },
+    preview: "Preview the day",
+    pause: "Pause",
+    now: "Now",
+    soundOn: "Sound on",
+    soundOff: "Sound off",
+    soundNA: "Sound unavailable",
+    coach: "Drag to turn time",
+    hint: "Drag to turn · tap a cell to jump · Space previews the day",
+    captions: {
+      sleep: "Deep night. Body and mind reset.",
+      rest: "Before dawn. Light sleep, quiet recovery.",
+      breathe: "Morning begins. Slow down, take a breath.",
+      focus: "Deep work. Attention at its sharpest.",
+      energy: "Afternoon lift. Keep your energy moving.",
+      stress: "Pressure builds. Notice it before it peaks.",
+      burnout: "Running on empty. Time to step back.",
+      calm: "Evening wind-down. Let the day settle.",
+    },
+  },
+  zh: {
+    title: "一天，八种状态。",
+    lede: "每种状态持续三小时。玻璃时轮转到哪里，就是你在一天中的位置，每种状态都有自己的声音。",
+    how: [
+      ["转动", "上下拖动，穿过这一天的时间。"],
+      ["跳转", "点按一个格子，直达那个状态。"],
+      ["聆听", "每过一小时一声轻响，进入新状态时一声玻璃音。"],
+    ],
+    begin: "开始",
+    fine: "声音默认开启，可随时静音。",
+    modes: { intro: "", wind: "今天至此", live: "实时", preview: "预览中", explore: "浏览中" },
+    preview: "预览这一天",
+    pause: "暂停",
+    now: "此刻",
+    soundOn: "声音开",
+    soundOff: "声音关",
+    soundNA: "声音不可用",
+    coach: "拖动以转动时间",
+    hint: "拖动转动 · 点按格子跳转 · 空格预览一天",
+    captions: {
+      sleep: "深夜。身心在此刻重置。",
+      rest: "黎明前。浅眠，静静恢复。",
+      breathe: "清晨开始。放慢节奏，深呼吸。",
+      focus: "深度工作。注意力最集中的时段。",
+      energy: "午后。让精力继续流动。",
+      stress: "压力上升。在它到顶之前留意它。",
+      burnout: "电量见底。是时候抽身了。",
+      calm: "夜晚收束。让这一天沉淀下来。",
+    },
+  },
+};
+const lang = params.get("lang") === "zh" || (params.get("lang") !== "en" && /^zh/i.test(navigator.language || "")) ? "zh" : "en";
+const T = COPY[lang];
+
 function markReady() {
   render(hour);
   document.body.dataset.ready = "1";
 }
+
+const HOUR_PX = (2 * Math.PI * CFG.r) / 24;
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+function stageScale() {
+  return frame.getBoundingClientRect().width / 1080;
+}
+
 if (frozen) {
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(markReady);
@@ -1056,66 +1132,418 @@ if (frozen) {
     markReady();
   }
 } else {
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    mode: $("mode"),
+    caption: $("caption"),
+    coach: $("coach"),
+    coachText: $("coachText"),
+    btnPlay: $("btnPlay"),
+    lblPlay: $("lblPlay"),
+    btnNow: $("btnNow"),
+    lblNow: $("lblNow"),
+    btnSound: $("btnSound"),
+    lblSound: $("lblSound"),
+    intro: $("intro"),
+    btnBegin: $("btnBegin"),
+    live: $("live"),
+    hint: $("hint"),
+  };
+  const audio = window.RhythmAudio;
+  const SOUND_KEY = "rhythm.sound";
+
+  const nowParam = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(params.get("now") || "");
+  const realHour = () => {
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  };
+  const skew = nowParam ? Number(nowParam[1]) + Number(nowParam[2]) / 60 + Number(nowParam[3] || 0) / 3600 - realHour() : 0;
+  const localHour = () => wrapHour(realHour() + skew);
+  const liveHour = () => Math.floor(localHour());
+
+  let mode = "intro";
+  let begun = false;
+  let glide = null;
+  let drag = null;
+  let wheelTimer = 0;
+  let coachTimer = 0;
+  let coachShown = false;
+  let lastWhole = Math.floor(hour + 0.5) % 24;
+  let lastState = stateAt(lastWhole);
+  let captionState = null;
+
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  $("introTitle").textContent = T.title;
+  $("introLede").textContent = T.lede;
+  $("introHow").innerHTML = T.how.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join("");
+  el.btnBegin.textContent = T.begin;
+  $("introFine").textContent = T.fine;
+  el.coachText.textContent = T.coach;
+  el.hint.textContent = T.hint;
+
+  function clock(h) {
+    const total = Math.floor(wrapHour(h) * 60 + 1e-6);
+    return `${pad(Math.floor(total / 60) % 24)}:${pad(total % 60)}`;
+  }
+
+  function announce(text) {
+    el.live.textContent = text;
+  }
+
+  function setCaption(state) {
+    if (captionState === state) return;
+    const first = captionState === null;
+    captionState = state;
+    const write = () => {
+      el.caption.textContent = T.captions[state.id];
+      el.caption.classList.remove("is-swap");
+    };
+    if (first || reduced) {
+      write();
+    } else {
+      el.caption.classList.add("is-swap");
+      setTimeout(write, 130);
+    }
+  }
+
+  function syncLabels() {
+    el.mode.textContent = T.modes[mode];
+    el.lblPlay.textContent = mode === "preview" ? T.pause : T.preview;
+    el.btnPlay.setAttribute("aria-label", el.lblPlay.textContent);
+    el.lblNow.textContent = `${T.now} ${clock(localHour())}`;
+    el.btnNow.classList.toggle("is-on", mode === "live");
+    el.btnNow.setAttribute("aria-pressed", mode === "live" ? "true" : "false");
+    const on = audio.started && !audio.muted;
+    el.lblSound.textContent = audio.started || !begun ? (on ? T.soundOn : T.soundOff) : T.soundNA;
+    el.btnSound.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.body.dataset.mode = next;
+    syncLabels();
+  }
+
+  function glideBy(delta, opts = {}) {
+    if (reduced || Math.abs(delta) < 0.001) {
+      hour = wrapHour(hour + delta);
+      glide = null;
+      if (opts.done) opts.done();
+      return;
+    }
+    glide = {
+      from: hour,
+      delta,
+      t0: performance.now(),
+      dur: opts.dur ?? clamp(0.55 + Math.abs(delta) * 0.16, 0.6, 2.4),
+      ease: opts.ease || easeInOut,
+      done: opts.done,
+    };
+  }
+  function glideTo(target, opts = {}) {
+    const delta = opts.forward ? wrapHour(target - hour) : hourDelta(target, hour);
+    glideBy(delta, opts);
+  }
+  function settle() {
+    glideBy(Math.round(hour) - hour, { dur: 0.3, ease: easeOut });
+  }
+
+  function showCoach() {
+    if (coachShown) return;
+    coachShown = true;
+    el.coach.classList.add("is-show");
+    coachTimer = setTimeout(hideCoach, 9000);
+  }
+  function hideCoach() {
+    clearTimeout(coachTimer);
+    coachShown = true;
+    el.coach.classList.remove("is-show");
+  }
+
+  function takeControl() {
+    glide = null;
+    if (mode !== "explore") setMode("explore");
+    hideCoach();
+  }
+
+  function togglePreview() {
+    if (!begun) return;
+    audio.press();
+    if (mode === "preview") {
+      setMode("explore");
+      settle();
+    } else {
+      glide = null;
+      hideCoach();
+      setMode("preview");
+    }
+  }
+
+  function goNow() {
+    if (!begun) return;
+    audio.press();
+    hideCoach();
+    if (mode === "live" && !glide) return;
+    setMode("explore");
+    glideTo(liveHour(), { done: () => setMode("live") });
+  }
+
+  function toggleSound() {
+    if (!audio.started) return;
+    audio.setMuted(!audio.muted);
+    try {
+      localStorage.setItem(SOUND_KEY, audio.muted ? "off" : "on");
+    } catch {}
+    if (!audio.muted) audio.press();
+    syncLabels();
+    announce(audio.muted ? T.soundOff : T.soundOn);
+  }
+
+  async function begin() {
+    if (begun) return;
+    begun = true;
+    el.intro.classList.add("is-gone");
+    frame.focus({ preventScroll: true });
+    const ok = await audio.start();
+    if (ok) {
+      let stored = null;
+      try {
+        stored = localStorage.getItem(SOUND_KEY);
+      } catch {}
+      audio.setMuted(stored === "off");
+    } else {
+      el.btnSound.disabled = true;
+    }
+    const target = liveHour();
+    const arrive = () => {
+      setMode("live");
+      showCoach();
+    };
+    if (reduced || target === 0) {
+      hour = target;
+      arrive();
+    } else {
+      setMode("wind");
+      glideTo(target, { forward: true, dur: clamp(1.8 + target * 0.05, 2.0, 3.0), done: arrive });
+    }
+    syncLabels();
+  }
+
+  function cellAt(e) {
+    const r = frame.getBoundingClientRect();
+    const k = r.width / 1080;
+    const x = (e.clientX - r.left) / k - CFG.cx;
+    const y = (e.clientY - r.top) / k - CFG.cy;
+    const dist = Math.hypot(x, y);
+    if (dist < CFG.dIn - 8 || dist > CFG.dOutActive + 20) return null;
+    const th = ((Math.atan2(-y, x) * 180) / Math.PI + 360) % 360;
+    const kf = kfAt(hour);
+    let rd = (180 - th) / 45;
+    rd = ((((rd + 4) % 8) + 8) % 8) - 4;
+    const idx = (((Math.round(kf + rd) % 8) + 8) % 8);
+    return { idx, active: Math.abs(ringDelta(idx, kf)) < 0.5 };
+  }
+
+  function tapCell(cell) {
+    if (cell.active) {
+      audio.chime(cell.idx, 0.9);
+      el.caption.classList.add("is-swap");
+      setTimeout(() => el.caption.classList.remove("is-swap"), 160);
+      return;
+    }
+    takeControl();
+    glideTo(cell.idx * 3 + 1, { dur: clamp(0.8 + Math.abs(ringDelta(cell.idx, kfAt(hour))) * 0.28, 0.9, 1.9) });
+  }
+
+  frame.addEventListener("pointerdown", (e) => {
+    if (!begun || e.target.closest("[data-ui]") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag = { id: e.pointerId, y0: e.clientY, hour0: hour, active: false, samples: [] };
+    frame.setPointerCapture(e.pointerId);
+  });
+  frame.addEventListener("pointermove", (e) => {
+    if (!drag) {
+      if (e.pointerType === "mouse" && begun) {
+        const over = !e.target.closest("[data-ui]") && cellAt(e);
+        frame.style.cursor = over && !over.active ? "pointer" : "";
+      }
+      return;
+    }
+    if (e.pointerId !== drag.id) return;
+    if (!drag.active) {
+      if (Math.abs(e.clientY - drag.y0) < 6) return;
+      drag.active = true;
+      drag.y0 = e.clientY;
+      takeControl();
+      drag.hour0 = hour;
+      frame.classList.add("is-drag");
+    }
+    const h = drag.hour0 + (e.clientY - drag.y0) / (HOUR_PX * stageScale());
+    hour = wrapHour(h);
+    drag.samples.push({ t: performance.now(), h });
+    if (drag.samples.length > 8) drag.samples.shift();
+  });
+  function release(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    frame.classList.remove("is-drag");
+    if (!d.active) {
+      if (!cancelled) {
+        const cell = cellAt(e);
+        if (cell) tapCell(cell);
+      }
+      return;
+    }
+    const now = performance.now();
+    const recent = d.samples.filter((s) => now - s.t < 110);
+    let v = 0;
+    if (recent.length >= 2) {
+      const a = recent[0];
+      const b = recent[recent.length - 1];
+      v = ((b.h - a.h) / Math.max(1, b.t - a.t)) * 1000;
+    }
+    const reach = clamp(v * 0.28, -9, 9);
+    const delta = Math.round(hour + reach) - hour;
+    glideBy(delta, { dur: clamp(0.3 + Math.abs(delta) * 0.1, 0.3, 1.4), ease: easeOut });
+  }
+  frame.addEventListener("pointerup", (e) => release(e, false));
+  frame.addEventListener("pointercancel", (e) => release(e, true));
+  frame.addEventListener("pointerleave", () => {
+    if (!drag) frame.style.cursor = "";
+  });
+
+  frame.addEventListener(
+    "wheel",
+    (e) => {
+      if (!begun || e.target.closest("[data-ui]")) return;
+      e.preventDefault();
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= 400;
+      takeControl();
+      hour = wrapHour(hour + dy / (HOUR_PX * stageScale()));
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(settle, 140);
+    },
+    { passive: false }
+  );
+
+  function nudge(n) {
+    takeControl();
+    const base = glide ? Math.round(glide.from + glide.delta) : Math.round(hour);
+    glideBy(base + n - hour, { dur: 0.22 + 0.05 * Math.abs(n), ease: easeOut });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (!begun || e.metaKey || e.ctrlKey || e.altKey) return;
+    const onControl = e.target.closest && e.target.closest("button");
+    switch (e.code) {
+      case "Space":
+        if (onControl) return;
+        e.preventDefault();
+        togglePreview();
+        break;
+      case "ArrowDown":
+      case "ArrowRight":
+        e.preventDefault();
+        nudge(e.shiftKey ? 3 : 1);
+        break;
+      case "ArrowUp":
+      case "ArrowLeft":
+        e.preventDefault();
+        nudge(e.shiftKey ? -3 : -1);
+        break;
+      case "Home":
+      case "KeyN":
+        if (onControl && e.code === "KeyN") return;
+        e.preventDefault();
+        goNow();
+        break;
+      case "KeyM":
+        toggleSound();
+        break;
+    }
+  });
+
+  el.btnBegin.addEventListener("click", begin);
+  el.btnPlay.addEventListener("click", togglePreview);
+  el.btnNow.addEventListener("click", goNow);
+  el.btnSound.addEventListener("click", toggleSound);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) audio.suspend();
+    else audio.resume();
+  });
+
+  function step(dt, nowMs) {
+    if (drag && drag.active) return;
+    if (glide) {
+      const t = clamp((nowMs - glide.t0) / (glide.dur * 1000), 0, 1);
+      hour = wrapHour(glide.from + glide.delta * glide.ease(t));
+      if (t >= 1) {
+        const done = glide.done;
+        glide = null;
+        if (done) done();
+      }
+      return;
+    }
+    if (mode === "preview") hour = wrapHour(hour + dt * CFG.hoursPerSecond);
+    else if (mode === "live") {
+      const target = liveHour();
+      if (Math.abs(hourDelta(target, hour)) > 0.001) glideTo(target, { dur: 0.9 });
+      else hour = target;
+    }
+  }
+
+  function track(dt, prev) {
+    const whole = Math.floor(wrapHour(hour) + 0.5) % 24;
+    if (whole === lastWhole) return;
+    lastWhole = whole;
+    const speed = Math.abs(hourDelta(hour, prev)) / Math.max(dt, 1 / 120);
+    const strength = clamp(speed / 6, 0.25, 1);
+    const state = stateAt(whole);
+    if (state !== lastState) {
+      lastState = state;
+      audio.chime(STATES.indexOf(state), strength);
+      setCaption(state);
+      announce(`${state.name}, ${rangeText(state)}`);
+    } else if (mode !== "live") {
+      audio.tick(strength);
+    }
+    frame.setAttribute("aria-valuenow", String(whole));
+    frame.setAttribute("aria-valuetext", `${pad(whole)}:00, ${state.name}`);
+  }
+
+  let last = performance.now();
+  let clockStamp = 0;
+  function frameLoop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const prev = hour;
+    step(dt, now);
+    render(hour);
+    track(dt, prev);
+    audio.setBlend(kfAt(hour));
+    if (now - clockStamp > 1000) {
+      clockStamp = now;
+      el.lblNow.textContent = `${T.now} ${clock(localHour())}`;
+    }
+    requestAnimationFrame(frameLoop);
+  }
+
+  setCaption(lastState);
+  syncLabels();
   markReady();
+  el.btnBegin.focus({ preventScroll: true });
   requestAnimationFrame(frameLoop);
+
+  window.__rhythm = {
+    get hour() {
+      return hour;
+    },
+    get mode() {
+      return mode;
+    },
+    audio,
+    begin,
+    localHour,
+  };
 }
-
-function stageScale() {
-  return frame.getBoundingClientRect().width / 1080;
-}
-
-async function enableAudio() {
-  if (audioOn) return;
-  try {
-    await bed.play();
-    audioOn = true;
-    armed = true;
-    if (hint) hint.textContent = playing ? "Sound on · click to pause · drag to scrub" : "Paused · click to play";
-  } catch {
-    if (hint) hint.textContent = "Click to start sound";
-  }
-}
-
-frame.addEventListener("pointerdown", (e) => {
-  dragging = true;
-  dragY = e.clientY;
-  dragHour = hour;
-  frame.classList.add("is-drag");
-  frame.setPointerCapture(e.pointerId);
-  enableAudio();
-});
-frame.addEventListener("pointermove", (e) => {
-  if (!dragging) return;
-  const dy = e.clientY - dragY;
-  if (Math.abs(dy) > 4) playing = false;
-  const pxPerHour = 150 * stageScale();
-  hour = wrapHour(dragHour + dy / pxPerHour);
-});
-frame.addEventListener("pointerup", (e) => {
-  const dy = Math.abs(e.clientY - dragY);
-  dragging = false;
-  frame.classList.remove("is-drag");
-  if (dy < 6 && armed) {
-    playing = !playing;
-    if (hint) hint.textContent = playing ? "Playing · click to pause · drag to scrub" : "Paused · click to play";
-  }
-});
-frame.addEventListener("pointercancel", () => {
-  dragging = false;
-  frame.classList.remove("is-drag");
-});
-
-window.addEventListener("keydown", (e) => {
-  if (e.code === "Space") {
-    e.preventDefault();
-    playing = !playing;
-    enableAudio();
-  } else if (e.code === "ArrowDown" || e.code === "ArrowRight") {
-    hour = wrapHour(hour + 0.25);
-  } else if (e.code === "ArrowUp" || e.code === "ArrowLeft") {
-    hour = wrapHour(hour - 0.25);
-  }
-});
-
-bed.volume = 0.9;
-if (!frozen) enableAudio();

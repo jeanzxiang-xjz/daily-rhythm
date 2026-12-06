@@ -39,6 +39,8 @@ body {
 }
 
 .frame.is-drag { cursor: grabbing; }
+.frame:focus { outline: none; }
+.frame:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: -8px; }
 
 .stage {
   position: absolute;
@@ -186,4 +188,258 @@ body.is-still .credit { display: none; }
 
 @media (max-width: 820px) {
   .credit { display: none; }
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mode {
+  margin-left: 28px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  opacity: 0.88;
+  vertical-align: 2px;
+  text-transform: uppercase;
+}
+
+.mode::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  vertical-align: 1px;
+}
+
+body[data-mode="live"] .mode::before {
+  background: #fff;
+  animation: live-pulse 2.4s ease-in-out infinite;
+}
+
+body[data-mode="preview"] .mode::before { background: #fff; }
+
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+  60% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+}
+
+.caption {
+  margin: 26px 0 0;
+  max-width: 560px;
+  min-height: 76px;
+  font-size: 26px;
+  font-weight: 350;
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.84);
+  text-shadow: 0 1px 10px rgba(110, 50, 50, 0.2);
+  transition: opacity 0.35s ease;
+}
+
+.caption.is-swap { opacity: 0; transition-duration: 0.12s; }
+
+.dock {
+  position: absolute;
+  left: 66px;
+  right: 66px;
+  bottom: 112px;
+  z-index: 5;
+  display: flex;
+  gap: 18px;
+}
+
+body[data-mode="intro"] .dock { visibility: hidden; }
+
+.pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 92px;
+  padding: 0 34px;
+  border-radius: 46px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  color: #fff;
+  font: 400 27px/1 "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+#btnPlay { flex: 1.35; }
+#btnNow { flex: 1; }
+#btnSound { flex: 0 0 auto; }
+
+.pill:hover { background: rgba(255, 255, 255, 0.26); }
+.pill:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.32); }
+.pill:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.pill.is-on { background: rgba(255, 255, 255, 0.3); border-color: rgba(255, 255, 255, 0.55); }
+
+.pill .ico { width: 34px; height: 34px; flex: none; }
+.pill .ico-pause, .pill .ico-off { display: none; }
+body[data-mode="preview"] .pill .ico-play { display: none; }
+body[data-mode="preview"] .pill .ico-pause { display: block; }
+#btnSound[aria-pressed="false"] .ico-on { display: none; }
+#btnSound[aria-pressed="false"] .ico-off { display: block; }
+#btnSound[aria-pressed="false"] { opacity: 0.8; }
+#btnSound:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  flex: none;
+}
+
+#btnNow.is-on .dot { background: #fff; animation: live-pulse 2.4s ease-in-out infinite; }
+
+.coach {
+  position: absolute;
+  left: 66px;
+  bottom: 250px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 30px 16px 22px;
+  border-radius: 44px;
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.coach.is-show { opacity: 1; transform: none; }
+.coach svg { width: 34px; height: 34px; animation: coach-bob 1.8s ease-in-out infinite; }
+
+@keyframes coach-bob {
+  0%, 100% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
+}
+
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  padding: 0 66px;
+  background: linear-gradient(90deg, rgba(16, 10, 30, 0.7) 0%, rgba(16, 10, 30, 0.5) 52%, rgba(16, 10, 30, 0.12) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  transition: opacity 0.8s ease, visibility 0s linear 0.8s;
+}
+
+.intro.is-gone { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.intro-body { max-width: 760px; }
+
+.eyebrow {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.142em;
+}
+
+.intro h1 {
+  margin: 44px 0 30px;
+  font-size: 88px;
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+}
+
+.lede {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 350;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.how {
+  margin: 52px 0 64px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 26px;
+}
+
+.how li {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  font-size: 29px;
+  font-weight: 350;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.how li b {
+  flex: none;
+  min-width: 58px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.begin {
+  appearance: none;
+  height: 108px;
+  padding: 0 72px;
+  border: 0;
+  border-radius: 54px;
+  background: #fff;
+  color: #3a2a45;
+  font: 500 32px/1 "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 18px 50px rgba(20, 8, 40, 0.35);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.begin:hover { box-shadow: 0 22px 60px rgba(20, 8, 40, 0.45); }
+.begin:active { transform: scale(0.97); }
+.begin:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+
+.fine {
+  margin: 28px 0 0;
+  font-size: 23px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+body.is-frozen .mode,
+body.is-frozen .caption,
+body.is-frozen .coach,
+body.is-frozen .dock,
+body.is-frozen .intro { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .coach svg, body[data-mode="live"] .mode::before, #btnNow.is-on .dot { animation: none; }
+  .intro, .coach, .caption, .pill { transition-duration: 0.01s; }
 }
