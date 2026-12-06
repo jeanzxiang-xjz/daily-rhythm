@@ -2,12 +2,9 @@
  * Daily Rhythm sound engine.
  *
  * One idea: the sound belongs to the day, not to a player.
- *   - Ambience, one of two background layers (?ambience=nature, the default, or
- *     ?ambience=chime). Both read the same continuous state value as the glass
+ *   - Ambience, one of two background layers (?ambience=chime, the default, or
+ *     ?ambience=nature). Both read the same continuous state value as the glass
  *     cells, so they cross over exactly while the cells hand over.
- *       nature: synthesized, no recordings. Soft wind and leaf rustle by day,
- *       sparse birdsong around dawn, crickets in the evening, near silence at
- *       night. High-passed so there is no rumble, low-passed so there is no hiss.
  *       chime: sparse music-box / wind-chime notes in the glass notes' key. No
  *       held tone, no low end, no pulse.
  *   - Detent: a dry tick each time the wheel passes a whole hour.
@@ -18,6 +15,9 @@
  * Ticks and notes are cut from the source clip (audio/day.mp3 -> glass-sprite.wav,
  * see scripts/build-sprite.py). Nothing loops and nothing plays on its own before
  * the person presses Begin.
+ *       nature: synthesized, no recordings. Soft wind and leaf rustle by day,
+ *       sparse birdsong around dawn, crickets in the evening, near silence at
+ *       night. High-passed so there is no rumble, low-passed so there is no hiss.
  */
 (function () {
   // hz: chime pitch. gap: mean seconds between chime-ambience events. bright: 0..1, where they fall in the scale.
@@ -53,7 +53,7 @@
   let lastKf = null;
   let smoothSpeed = 0;
   let lastSparkleAt = -10;
-  let ambience = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("ambience") === "chime" ? "chime" : "nature";
+  let ambience = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("ambience") === "nature" ? "nature" : "chime";
   let nature = null;
   let lastLeafAt = -1;
   let lastBirdAt = -10;
