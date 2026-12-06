@@ -1,6 +1,6 @@
-# Daily Rhythm: look pass after the 20:28 review
+# Daily Rhythm: look pass after the 20:54 review
 
-Baseline: commit `9fa4bbb` (the 20:28 look pass, identical to the attached zip). Same repo, branch, interaction and audio code. **This is not a 1:1 match.** The remaining gaps are listed below. Nothing here is declared accepted.
+Baseline: commit `b14709b` (the 20:54 look pass, identical to the attached zip). Same repo, branch, interaction and audio code. **This is not a 1:1 match.** What is still short is listed below. Nothing here is declared accepted.
 
 ## What was kept
 
@@ -9,50 +9,55 @@ Baseline: commit `9fa4bbb` (the 20:28 look pass, identical to the attached zip).
 - Sleep (00 to 03) never faces the camera in the clip. Its name is inferred.
 - The 「暂停」 control in the source frames is the player UI and is not part of this page.
 
-## What changed versus 9fa4bbb
+## What changed versus b14709b
 
-All sample numbers below are (R,G,B) of this build minus the source, read on the 10:00 frame unless noted. Treat the point samples as spot checks, not a fit quality.
+The review measurements were checked against the source stills before changing anything. Two of the review points held up exactly: the source rim peaks at the outer edge (about r 382, L about 226), and the lower cell at 18:00 along 202.5 degrees was far too dark (about dL -30). My previous claim that the rim peaks 19 px inside the edge was wrong and is removed. Samples below are ours minus source, 10:00 frame unless noted; the 08 and 18 frames agree with them within a few levels.
 
-### 1. Cell silhouettes, lower-cell colour and rims
+### 1. Silhouettes, lower-cell form and colour, lower rims
 
-- Rims are now directional rather than a uniform stroke. Each cell's rim glow is painted with a gradient along the cell axis: bright at the outer end (milky white, `rgb(255,246,242)`), dimmer along the sides, brighter again toward the hub end. A first attempt at a uniform stronger rim turned the active cell into a thick white outline, which I rejected. The rim stroke is wider on the active cell (`rimWiden`) and blurred 5.5 px (was a softer, narrower one at 9fa4bbb). Active rim at r 368 on 08, 10, 18 now reads (245,213,205) against the source (241 to 242, 212, 207 to 208), within about (+4,+1,-2). At 9fa4bbb it was (238,190,180), so the stroke is no longer a darker peach.
-- Lower cells get a new `cool` overlay (cool milky blue, `rgb(200,224,244)`) that grows toward the far edge of the cell and fades with distance from the active cell, so the cell below the active one reads bluer without dissolving into the field. At 213.75 degrees r 280 the 10:00 frame is now (-4,-3,-2) from the source (it was (-14,-19,..) at the start of this pass). The far-cell blur and fade are unchanged.
-- Silhouettes: geometry and corner parameters are untouched. I judged the asymmetry by eye only and did not change it this pass, so the cells are still hand-tuned rounded trapezoids. This item is the least improved.
+- I measured the cell outlines (steepest luminance edge along rays from the cell centre, same method on source and recreation; `outline.py` is a scratch tool and not part of the site). That showed two things the eye had missed. The active cell's outer edge sat about 6 px too far out (r about 390 against about 384), and the lower cells were about 8 to 10 px too small on the side facing the active cell, so the gap between Focus and Breathe was wider than in the source.
+- Fix, using new parameters only (the accepted geometry list is untouched): the outer bulge is now state-dependent, `bulgeOutActive 3.5` for the active cell and `bulgeOutFar 17` for the rest, interpolated by how active the cell is. Lower cells also grow on the side facing the active cell, `growLowerIn 2` at the hub end and `growLowerOut 11` at the outer end, so that edge now diverges slightly toward the hub instead of running parallel. The inner (hub-end) corners use a tighter tangent factor, `cornerKIn 0.38` (the outer corners keep `cornerK 0.5`). I tried 0.2 and it faceted the corner, so it stays at 0.38. `radiusSkew` went from 0.14 to 0.04 because the old value made the upper-outer corner stick out 7 to 10 px past the source.
+- Outline residuals after this: active cell on axis within about 1 px (was 6), lower cell on its outer side within about 5 to 7 px (was 10 to 12). A local residual remains at the active cell's upper-outer corner (about +6 px) and its top-outer edge (about -6 px).
+- The source lower cells are the same slot shapes on every frame, so I did not add per-cell random irregularity; the silhouette is still a parametrised rounded trapezoid and still the weakest item.
+- Lower-cell colour. The body at 08 (Rest) is unchanged and still close ((198,208,219) against (199,208,220) at 225 degrees). The active-facing half of the lower cell was warm grey where the source is cool: at 10:00, 213 degrees, r 180 it was (211,199,207) against (204,214,223), and it is now (207,211,224). That came from a stronger cool overlay on that side (`coolGain`, stops reshaped) plus a new hub-end cool layer (`coolHubGain 1`). At 18:00 along 202.5 degrees the lower cell was dL -30 and is now within about 6 to 8 (brighter, purple-white).
+- A thin milky highlight now runs along the lower cell's active-facing edge (`kissGain 0.45`), matching the bright thin line the source shows on the 202.5 degree gap.
+- Lower rims. A cool-white lip (`lipLower 0.3`, 14 px stroke, 2.2 px blur) replaces the whitish stroke, so the edge reads as a milky glass edge; the far-lower Focus cell at 14:32 now has a definite border instead of dissolving into the disc. Far-cell blur and fade are unchanged.
 
 ### 2. Active cell as volume light
 
-- The pale radial core is gone (`coreGain 0.26` to `0`). Instead the active fill is a slightly deeper milky peach (`rgb(252,207,195)` at alpha 0.38, was a paler `rgb(255,222,212)` at 0.39), a new `hub` light brightens the hub-side end of the cell, and the spill is reduced (`spillGain 0.3` to `0.15`). The centre of the active cell on 10:00 is now (+5,+2,-2) from the source, against about (+9,+12,+10) before. It is flatter and more even, with brighter ends, which is how the source profile reads. It is not a white heart and not a solid orange slab.
-- The upper neighbour is not brightened. Its contact-edge darkening is kept, and I eased the gain slightly (`shadeGain 0.5` to `0.42`) because it had gone darker than the source: at (780,805) it was (135,76,70) in the previous pass against the source (138,81,76), and it is now (138,78,71).
+- The rim is rebuilt as a wide milky highlight that starts inside the cell instead of a stroke at the outline. It is a 80 px stroke (`rimReach 40`) clipped to the cell and blurred 20 px, in `rgb(255,232,230)` at `rimWide 0.75`, plus a thin 14 px lip at `lipActive 0.2`. There is no directional gradient any more; the source ramp is the same on all sides (I checked the top side edge, which matches to within 1 or 2 levels at every sample).
+- Along 180 degrees on 08, 10 and 18 the source peaks at the outer edge, about (248,220,216) at r 380. This build is (251,221,217) at r 380. The climb starts in the interior: at r 340 it is (237,193,184) against (233,186,178), and at r 360 (246,209,203) against (240,206,200). The peak is no longer white (it was (252,244,240) at r 384) and sits at the edge, not past it. The falloff past the edge is much faster now because the cell edge moved in: at r 390 the previous build was L 217 against about 170, and this build is about L 164 (slightly under the source's 169 to 171).
+- The rim does not spill into the ring band. Its clip is the cell, and the new peach halo is cut by a radial mask at r 372.
+- Interior. The pale core stays off (`coreGain 0`); the interior is within about (+3,0,-4) at r 275. The darker rose middle with brighter edges is now a smooth ramp rather than a flat fill with a hard inner frame. The new halo (`haloGain 0.4`) adds the soft peach glow in the open gaps between the active cell and its neighbours and the hub; it is masked so it never shows through other cells, so the upper neighbour's contact-edge darkening is intact (`shadeGain 0.42`, (780,805) is within about 2 levels of the source; I had to cut `rimFarUpper` from 0.16 to 0.05 because the wide rim on the upper cells had lifted that point by about 9 levels).
+- `hubGain` was cut from 0.9 to 0.15 because the wide rim already lights the hub end. The hub end (r 140 to 180) is still about 8 to 11 levels bright.
 
-### 3. Shaft and fog edges and volume
+### 3. Shaft and fog
 
-- The fitted gaussians remain the base. On top of them there is a new small canvas `#edges` (540 x 960, 1.2 px blur, additive), authored separately, with two parts (`EDGES` in `app.js`).
-- Shaft hug: a warm term that decays outward from the ring (reach 38 px) and is limited in angle. Above the tick line its upper side tails off softly; its lower side holds to about 9.5 degrees below the tick line (about 85 px at the ring) and then drops over about 4 degrees. This is not a streak on the tick. The measured peak location is unchanged: outside the ring about 60 to 70 px below the current-hour tick. At (527,1017) the source is (201,128,121) and this build is (200,130,126), against (187,127,125) before.
-- Fog bank edge: a thin cool band in the lower-left fog, with a soft upper side and a crisp lower side that follows the lower edge visible in the source (through about (250,1378), (350,1393), (450,1420)). It fades out toward the left. The amplitude is small (about +4 in R, +2 in G and B) so it only adds the step. It does read as a visible line in the recreation, which the source also shows, but the source line is fainter and more broken.
-- Both edge treatments were placed using the same four frames as the fitted layers, so the closeness at those points is partly by construction.
+- The measured finding that changed the work: in the source the first 15 to 20 px outside the ring are about 20 levels brighter in G and B than my layers, all the way around, decaying by r about 532. That is the light hugging the ring, and my previous hug term only added red. I added a soft milky outer ring glow (`ringOuterGain 0.26`, 16 px stroke at r + 5, 5 px blur, clipped to outside the ring so the inside is unchanged, fading with distance from the current hour like the ring line). At (540,975) and (540,990) on 10:00 and 18:00 this build is now within about 5 levels of the source, against about 20 under before.
+- Shaft hug rebuilt (`EDGES.hug` in `app.js`): it rises slowly from the tick line (smooth from -3 to +6 degrees) and falls over a much longer, smoother span (9 to 31 degrees below the tick) instead of the old 9.5 degree / 4 degree drop. The visible peak therefore sits at 6 to 9 degrees below the tick, which is y about 1013 to 1040 at the ring, 60 to 70 px below it. There is no streak on the tick. A small normal-blend saturation layer (`EDGES.sat`, `#tone` canvas, alpha 0.09) pulls G and B down a few levels around the peak. At (527,1017) the source is (201..202,128,121) on 10 and 18 and this build is (198,128,123); on 08 the source is (200,126,119) and this build (198,128,123). So it is within 3 levels in R, G and B, but I do not claim it reaches the (202,125,119) the review quoted.
+- Fog. The single bank edge is gone. It is replaced by five short, fainter, broken streaks (`EDGES.streaks`), each with a crisp lower side and a soft upper side, at different slopes and strengths (about +2.5 to +4 in R). I placed them from a high-pass view of the source fog. Together with the fitted gaussians (kept as the base) they read as a few faint overlapping layers rather than one straight line.
+- The fitted gaussian layers, the mesh and the disc table are unchanged from b14709b, and the streak positions and the ring glow were placed from the same four frames, so closeness there is partly by construction.
 
 ## Measured against the source
 
-Mean absolute difference per pixel, 0 to 255, full-resolution frames, 9fa4bbb then this build. "Shaft" is x 150 to 500, y 880 to 1180 outside the ring; "fog" is x 100 to 700, y 1250 to 1550 outside the ring; "cells" is r 124 to 380 inside the ring. The 15:00 frame uses `?hour=14.533`. I did not recompute the "left sky" column.
+Mean absolute difference per pixel, 0 to 255, full-resolution frames, b14709b then this build. "Shaft" is x 150 to 500, y 880 to 1180 outside the ring; "fog" is x 100 to 700, y 1250 to 1550 outside the ring; "cells" is r 124 to 380 inside the ring. The 15:00 frame uses `?hour=14.533`.
 
 | Frame | Full | Shaft | Fog | Cells |
 | --- | --- | --- | --- | --- |
-| 08:00 (source about 8:05) | 4.12 to 3.99 | 4.84 to 4.84 | 2.61 to 2.60 | 9.81 to 8.62 |
-| 10:00 | 3.89 to 3.84 | 3.21 to 3.24 | 2.28 to 2.73 | 9.84 to 8.65 |
-| 15:00 at 14.533 | 3.53 to 3.50 | 2.91 to 2.93 | 1.92 to 2.14 | 9.34 to 8.96 |
-| 18:00 | 3.72 to 3.65 | 2.95 to 2.95 | 2.01 to 2.37 | 9.75 to 8.57 |
+| 08:00 (source about 8:05) | 3.99 to 3.74 | 4.84 to 4.75 | 2.60 to 2.66 | 8.62 to 7.41 |
+| 10:00 | 3.84 to 3.51 | 3.24 to 3.19 | 2.73 to 2.45 | 8.65 to 7.23 |
+| 15:00 at 14.533 | 3.50 to 3.30 | 2.93 to 2.88 | 2.14 to 2.02 | 8.96 to 8.33 |
+| 18:00 | 3.65 to 3.33 | 2.95 to 2.92 | 2.37 to 2.15 | 8.57 to 7.20 |
 
-Read these with care. The shaft and fog numbers did not improve and the fog numbers got a little worse (0.2 to 0.4): the bank edge adds a step that the mean-absolute metric penalises wherever the source edge is fainter or sits a few pixels elsewhere. I kept it because the missing edge was a named look gap, not a metric gap. The cells improved by about 0.4 to 1.2 levels, mostly from the active interior and rims. Background figures are by construction (mesh, layers and disc are fitted to the same frames).
-
-Point checks (ours minus source, 10:00 frame): active rim (+3,+1,-2); active centre (+5,+2,-2); hub end (+3,+1,-3); lower cell at 213.75 degrees (-4,-3,-2); lower cell at 225 degrees (+2,+2,+2); lower rim (-2,-1,-1). On the 14:32 frame the lower Focus cell at 247.5 degrees r 280 is still (+4,+7,+6) too light.
+These numbers are small moves and should be read as such. The background figures are by construction (mesh, layers, disc and now the ring glow and streaks were fitted or placed against the same four frames), so they are not an independent test. The cell figures improved by 0.6 to 1.4. The point checks above are more informative than the averages, because the main changes are narrow features (rim ramp, ring glow, edge position).
 
 ## Still short of the source (not a 1:1 match)
 
-- Cell silhouettes. Still hand-tuned rounded trapezoids; the asymmetry is by eye. The source outlines are more irregular. Not improved this pass.
-- Lower cells. Closer in body colour at the cell next to the active one, but the Focus cell at 14:32 and the farther lower cells are still a few levels too light and not as distinct from the disc as in the source. The upper-left and lower rim edges of the lower cells are softer than the source.
-- Active cell. The rim is directional and luminous, but its profile is hand-set; the source rim peaks about 19 px inside the outer edge, mine peaks at the edge. The source interior has more internal texture.
-- Shaft. Peak colour and position are close at the sampled point, but the source lower edge is a longer, smoother falloff than my 4 degree drop, and the shaft is still not as saturated just above the tick.
-- Fog. The bank edge is a single authored band. The source shows several faint bands and a broken edge.
+- Cell silhouettes. Better matched in size and edge position, but still a parametrised rounded trapezoid. The active cell's upper-outer corner is about 6 px too far out and the top edge near it about 6 px too short; the hub-end corners are rounder than the source's, which has a straighter end edge with tighter corners (a tighter tangent factor faceted the curve, so I stopped). The source lower cells are pointier at the lower outer corner.
+- Active cell. The rim ramp matches along the axis and the top side, but it is a hand-set blur model. The hub end is about 8 to 11 levels too bright. The interior shows no internal glass texture beyond the smooth ramp; I did not add any because I found no repeatable texture in the source stills.
+- Lower cells. Body colour matches along the axis and on the active-facing side, but about +6 in B at r 340 near the outer corner on 10:00 and 18:00, and the far-lower Focus cell at 14:32 is still a few levels lighter than the source. Their edges are crisper, but the milky edge along the far side is a single uniform lip, not the source's varying edge.
+- Shaft. Peak position and colour are within about 3 levels at the sampled points, but the review's quoted peak colour (202,125,119) is not matched exactly, and the lower falloff is a hand-set smoothstep.
+- Fog. Five authored streaks stand in for what is a patchy, JPEG-blocky structure in the source. They are placed by eye from a high-pass image; their individual positions are not exact.
 - Ticks, current-hour label, icons, HUD letterforms, the turn timing and the grain were not touched this pass and are as before. Sleep is inferred. Background is static across hours; hours other than 08, 10, 14:32 and 18 are untested.
 
 ## CFG
@@ -64,20 +69,28 @@ const CFG = {
   sideDeg: 21.9, gap: 4.5,
   filletIn: 28, filletOut: 76,
   bulgeSide: 4, bulgeOut: 9, bulgeIn: 2,
-  cornerK: 0.5, bulgeSkew: 0.45, radiusSkew: 0.14,
-  coreGain: 0,            // was 0.26
-  hubGain: 0.9,           // new
-  rimActive: 1.9,         // new
-  rimWiden: 18,           // new
-  coolGain: 1,            // new
-  spillGain: 0.15,        // was 0.3
-  shadeGain: 0.42,        // was 0.5
+  cornerK: 0.5, bulgeSkew: 0.45,
+  radiusSkew: 0.04,        // was 0.14
+  coreGain: 0,             // unchanged
+  hubGain: 0.15,           // was 0.9
+  spillGain: 0.15, shadeGain: 0.42,
+  coolGain: 1,
   markD: 268, turnShift: 0.03,
   hoursPerSecond: 1 / 1.85,
+  // new this pass
+  bulgeOutActive: 3.5, bulgeOutFar: 17,
+  growLowerIn: 2, growLowerOut: 11,
+  cornerKIn: 0.38,
+  rimWide: 0.75, rimReach: 40, rimReachFar: 24,
+  rimFarUpper: 0.05, rimFarLower: 0.12,
+  lipActive: 0.2, lipFar: 0.05, lipLower: 0.3,
+  coolHubGain: 1, kissGain: 0.45,
+  haloGain: 0.4, haloR: 372,
+  ringOuterGain: 0.26, ringOuterOffset: 5, ringOuterWidth: 16,
 };
 ```
 
-New this pass: `hubGain`, `rimActive`, `rimWiden`, `coolGain`, and the `EDGES` block in `app.js` (`hug`: rgb, reach, top, bottom, feather, tail; `bank`: rgb, x0, y0, slope, curve, rise, edge, fadeFrom, fadeTo). Also changed values: `coreGain`, `spillGain`, `shadeGain`, and the active entry in the glass tint table (180 degrees). The accepted geometry list is unchanged.
+`EDGES` in `app.js` also changed: `hug` now has `rise0, rise1, fall0, fall1` (`rgb [22,5,1]`, reach 40), there is a new `sat` entry for the `#tone` canvas, and `bank` is replaced by a `streaks` array of five lines. Removed: `rimActive`, `rimWiden`, and the `hug.top/bottom/feather/tail` fields. The accepted geometry list is unchanged. `bulgeOut` is now only the fallback default of `cellPath`; the render uses `bulgeOutActive` and `bulgeOutFar`.
 
 ## How to preview
 

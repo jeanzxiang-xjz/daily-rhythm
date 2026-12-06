@@ -18,15 +18,33 @@ const CFG = {
   filletOut: 76,
   bulgeSide: 4,
   bulgeOut: 9,
+  bulgeOutActive: 3.5,
+  bulgeOutFar: 17,
+  growLowerIn: 2,
+  growLowerOut: 11,
   bulgeIn: 2,
   cornerK: 0.5,
+  cornerKIn: 0.38,
   bulgeSkew: 0.45,
-  radiusSkew: 0.14,
+  radiusSkew: 0.04,
   coreGain: 0,
-  hubGain: 0.9,
-  rimActive: 1.9,
-  rimWiden: 18,
+  hubGain: 0.15,
+  rimWide: 0.75,
+  rimReach: 40,
+  rimReachFar: 24,
+  rimFarUpper: 0.05,
+  rimFarLower: 0.12,
+  lipActive: 0.2,
+  lipFar: 0.05,
+  lipLower: 0.3,
   coolGain: 1,
+  coolHubGain: 1,
+  kissGain: 0.45,
+  haloGain: 0.4,
+  haloR: 372,
+  ringOuterGain: 0.26,
+  ringOuterOffset: 5,
+  ringOuterWidth: 16,
   spillGain: 0.15,
   shadeGain: 0.42,
   markD: 268,
@@ -259,8 +277,15 @@ paintLight(document.getElementById("fog"), LAYERS.fog, LAYERS.bloom);
 
 /* Authored edges: a warm shaft hugging the ring with a crisp lower edge, and a cloud-bank edge in the lower-left fog. */
 const EDGES = {
-  hug: { rgb: [26, 6, 1], reach: 38, top: 9, bottom: 9.5, feather: 4, tail: 6 },
-  bank: { rgb: [4, 2, 2], x0: 250, y0: 1378, slope: 0.15, curve: 0.0003, rise: 95, edge: 7, fadeFrom: 70, fadeTo: 240 },
+  hug: { rgb: [22, 5, 1], reach: 40, rise0: -3, rise1: 6, fall0: 9, fall1: 31 },
+  sat: { rgb: [212, 104, 88], alpha: 0.09, reach: 70, rise0: -1, rise1: 6, fall0: 10, fall1: 26 },
+  streaks: [
+    { x: 375, y: 1436, x2: 531, y2: 1373, amp: 4, below: 6, above: 45 },
+    { x: 234, y: 1334, x2: 390, y2: 1256, amp: 3, below: 8, above: 50 },
+    { x: 469, y: 1272, x2: 578, y2: 1209, amp: 3.5, below: 6, above: 40 },
+    { x: 94, y: 1490, x2: 281, y2: 1436, amp: 2.5, below: 9, above: 55 },
+    { x: 359, y: 1569, x2: 516, y2: 1514, amp: 2.5, below: 8, above: 55 },
+  ],
 };
 function paintEdges(canvas) {
   const W = 540;
@@ -271,7 +296,10 @@ function paintEdges(canvas) {
   const img = g.createImageData(W, H);
   const k = 1080 / W;
   const hug = EDGES.hug;
-  const bank = EDGES.bank;
+  const lines = EDGES.streaks.map((st) => {
+    const len = Math.hypot(st.x2 - st.x, st.y2 - st.y);
+    return { ...st, len, ux: (st.x2 - st.x) / len, uy: (st.y2 - st.y) / len };
+  });
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const x = (i + 0.5) * k;
@@ -285,24 +313,27 @@ function paintEdges(canvas) {
         let theta = (Math.atan2(CFG.cy - y, x - CFG.cx) * 180) / Math.PI;
         if (theta < 0) theta += 360;
         const phi = theta - 180;
-        if (Math.abs(phi) < 40) {
-          const along = phi < 0
-            ? Math.exp(-0.5 * ((phi + 1) / hug.tail) ** 2)
-            : 1 - smooth((phi - hug.bottom) / hug.feather);
+        if (Math.abs(phi) < 45) {
+          const along = smooth((phi - hug.rise0) / (hug.rise1 - hug.rise0)) * (1 - smooth((phi - hug.fall0) / (hug.fall1 - hug.fall0)));
           const w = along * Math.exp(-(r - CFG.r) / hug.reach);
           R += w * hug.rgb[0];
           G += w * hug.rgb[1];
           B += w * hug.rgb[2];
         }
-        const dx = x - bank.x0;
-        const edgeY = bank.y0 + bank.slope * dx + bank.curve * dx * dx;
-        const t = y - edgeY;
-        const across = t > 0 ? 1 - smooth(t / bank.edge) : Math.exp(t / bank.rise);
-        const run = smooth((x - bank.fadeFrom) / (bank.fadeTo - bank.fadeFrom));
-        const w = across * run;
-        R += w * bank.rgb[0];
-        G += w * bank.rgb[1];
-        B += w * bank.rgb[2];
+        for (const st of lines) {
+          const dx = x - st.x;
+          const dy = y - st.y;
+          const u = dx * st.ux + dy * st.uy;
+          if (u < -10 || u > st.len + 10) continue;
+          const t = -dx * st.uy + dy * st.ux;
+          const side = st.ux > 0 ? t : -t;
+          const across = side > 0 ? 1 - smooth(side / st.below) : Math.exp(side / st.above);
+          const ends = smooth(u / 45) * smooth((st.len - u) / 45);
+          const w = across * ends * st.amp;
+          R += w;
+          G += w * 0.55;
+          B += w * 0.55;
+        }
       }
       const p = (j * W + i) * 4;
       img.data[p] = clamp(R * outside, 0, 255);
@@ -314,6 +345,41 @@ function paintEdges(canvas) {
   g.putImageData(img, 0, 0);
 }
 paintEdges(document.getElementById("edges"));
+
+function paintTone(canvas) {
+  const W = 270;
+  const H = 480;
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  const img = g.createImageData(W, H);
+  const k = 1080 / W;
+  const sat = EDGES.sat;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const x = (i + 0.5) * k;
+      const y = (j + 0.5) * k;
+      const r = Math.hypot(x - CFG.cx, y - CFG.cy);
+      let a = 0;
+      if (r > CFG.r) {
+        let theta = (Math.atan2(CFG.cy - y, x - CFG.cx) * 180) / Math.PI;
+        if (theta < 0) theta += 360;
+        const phi = theta - 180;
+        if (Math.abs(phi) < 45) {
+          const along = smooth((phi - sat.rise0) / (sat.rise1 - sat.rise0)) * (1 - smooth((phi - sat.fall0) / (sat.fall1 - sat.fall0)));
+          a = sat.alpha * along * Math.exp(-(r - CFG.r) / sat.reach) * smooth((r - (CFG.r - 3)) / 12);
+        }
+      }
+      const p = (j * W + i) * 4;
+      img.data[p] = sat.rgb[0];
+      img.data[p + 1] = sat.rgb[1];
+      img.data[p + 2] = sat.rgb[2];
+      img.data[p + 3] = Math.round(clamp(a, 0, 1) * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+paintTone(document.getElementById("tone"));
 
 /* ---------- SVG scaffolding ---------- */
 
@@ -337,6 +403,11 @@ function wideBlur(id, std) {
 const defs = svgEl("defs");
 defs.append(
   blurFilter("glowRim", 5.5),
+  blurFilter("rimWide", 20),
+  blurFilter("lip", 2.2),
+  blurFilter("halo", 6),
+  blurFilter("ringOuter", 5),
+  blurFilter("kiss", 2.4),
   blurFilter("glowRing", 14),
   blurFilter("hairline", 0.9),
   blurFilter("seam", 2.1),
@@ -347,15 +418,37 @@ const ringClip = svgEl("clipPath", { id: "ringClip" });
 ringClip.append(svgEl("circle", { cx: CFG.cx, cy: CFG.cy, r: CFG.r }));
 defs.append(ringClip);
 
+const haloClip = svgEl("clipPath", { id: "haloClip" });
+haloClip.append(svgEl("circle", { cx: CFG.cx, cy: CFG.cy, r: CFG.haloR }));
+const haloMask = svgEl("mask", { id: "haloMask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 1080, height: 1920 });
+const haloFade = svgEl("radialGradient", { id: "haloFade", gradientUnits: "userSpaceOnUse", cx: CFG.cx, cy: CFG.cy, r: 360 });
+[[0, "black"], [0.33, "black"], [0.42, "white"], [0.8, "white"], [1, "black"]].forEach(([o, c]) => haloFade.append(svgEl("stop", { offset: o, "stop-color": c })));
+defs.append(haloFade);
+haloMask.append(svgEl("rect", { x: 0, y: 0, width: 1080, height: 1920, fill: "url(#haloFade)" }));
+defs.append(haloClip, haloMask);
 const spillLayer = svgEl("g", { "clip-path": "url(#ringClip)" });
+const haloLayer = svgEl("g", { "clip-path": "url(#haloClip)" });
+const haloMasked = svgEl("g", { mask: "url(#haloMask)" });
+haloLayer.append(haloMasked);
 const cellLayer = svgEl("g");
 const ringLayer = svgEl("g");
 const tickLayer = svgEl("g", { filter: "url(#tickSoft)" });
 const labelLayer = svgEl("g");
-dial.append(defs, spillLayer, cellLayer, ringLayer, tickLayer, labelLayer);
+dial.append(defs, spillLayer, haloLayer, cellLayer, ringLayer, tickLayer, labelLayer);
 
 const ringGlowWrap = svgEl("g", { "clip-path": "url(#ringClip)" });
 const ringGlow = svgEl("g", { filter: "url(#glowRing)" });
+const outsideClip = svgEl("clipPath", { id: "outsideClip" });
+outsideClip.append(
+  svgEl("path", {
+    "clip-rule": "evenodd",
+    d: `M0 0H1080V1920H0Z M${CFG.cx - CFG.r} ${CFG.cy} a${CFG.r} ${CFG.r} 0 1 0 ${2 * CFG.r} 0 a${CFG.r} ${CFG.r} 0 1 0 ${-2 * CFG.r} 0Z`,
+  }),
+);
+defs.append(outsideClip);
+const ringOuterWrap = svgEl("g", { "clip-path": "url(#outsideClip)" });
+const ringOuter = svgEl("g", { filter: "url(#ringOuter)" });
+ringOuterWrap.append(ringOuter);
 ringGlowWrap.append(ringGlow);
 const ringLine = svgEl("g", { filter: "url(#hairline)" });
 const RING_FADE = [1, 0.97, 0.83, 0.68, 0.53, 0.4, 0.35, 0.29, 0.25, 0.22, 0.2];
@@ -379,6 +472,17 @@ for (let a = 76; a < 284; a += 2) {
       opacity: (0.88 * fade).toFixed(3),
     }),
   );
+  const [ox1, oy1] = polar(a, CFG.r + CFG.ringOuterOffset);
+  const [ox2, oy2] = polar(a + 2.06, CFG.r + CFG.ringOuterOffset);
+  ringOuter.append(
+    svgEl("path", {
+      d: `M${ox1.toFixed(2)} ${oy1.toFixed(2)} A${CFG.r + CFG.ringOuterOffset} ${CFG.r + CFG.ringOuterOffset} 0 0 0 ${ox2.toFixed(2)} ${oy2.toFixed(2)}`,
+      fill: "none",
+      stroke: "rgb(255,236,226)",
+      "stroke-width": CFG.ringOuterWidth,
+      opacity: (CFG.ringOuterGain * fade).toFixed(3),
+    }),
+  );
   ringGlow.append(
     svgEl("path", {
       d: `M${gx1.toFixed(2)} ${gy1.toFixed(2)} A${CFG.r - 12} ${CFG.r - 12} 0 0 0 ${gx2.toFixed(2)} ${gy2.toFixed(2)}`,
@@ -389,7 +493,7 @@ for (let a = 76; a < 284; a += 2) {
     }),
   );
 }
-ringLayer.append(ringGlowWrap, ringLine);
+ringLayer.append(ringGlowWrap, ringOuterWrap, ringLine);
 
 const TICK = {
   hour: { len: 35, w: 3.6, base: 1.0 },
@@ -430,7 +534,7 @@ const SIDE = (CFG.sideDeg * Math.PI) / 180;
 const TAN_HALF = Math.tan(SIDE);
 const COS_HALF = Math.cos(SIDE);
 
-function cellPath(thetaDeg, dOut) {
+function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0]) {
   const th = (thetaDeg * Math.PI) / 180;
   const ux = Math.cos(th);
   const uy = -Math.sin(th);
@@ -441,7 +545,7 @@ function cellPath(thetaDeg, dOut) {
   const dIn = CFG.dIn;
   const wIn = half(dIn);
   const wOut = half(dOut);
-  const corners = [P(dIn, -wIn), P(dOut, -wOut), P(dOut, wOut), P(dIn, wIn)];
+  const corners = [P(dIn, -wIn), P(dOut, -wOut), P(dOut, wOut + grow[1]), P(dIn, wIn + grow[0])];
   const sk = CFG.radiusSkew;
   const radius = [
     CFG.filletIn * (1 + sk),
@@ -468,11 +572,10 @@ function cellPath(thetaDeg, dOut) {
     B.push([c[0] + (toNext[0] / ln) * f, c[1] + (toNext[1] / ln) * f]);
   }
   const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-  const kc = CFG.cornerK;
-  const sq = CFG.bulgeSkew;
+    const sq = CFG.bulgeSkew;
   const bulge = [
     [CFG.bulgeSide * (1 - sq), CFG.bulgeSide * (1 - sq)],
-    [CFG.bulgeOut * (1 + sq), CFG.bulgeOut * (1 - sq)],
+    [bulgeOut * (1 + sq), bulgeOut * (1 - sq)],
     [CFG.bulgeSide * (1 + sq), CFG.bulgeSide * (1 + sq)],
     [CFG.bulgeIn, CFG.bulgeIn],
   ];
@@ -507,6 +610,7 @@ function cellPath(thetaDeg, dOut) {
     const nb = B[next];
     const tIn = unit(ed.to, ed.c2);
     const tOut = unit(edges[next].from, edges[next].c1);
+    const kc = next === 0 || next === 3 ? CFG.cornerKIn : CFG.cornerK;
     const lIn = Math.hypot(corner[0] - ed.to[0], corner[1] - ed.to[1]) * kc;
     const lOut = Math.hypot(corner[0] - nb[0], corner[1] - nb[1]) * kc;
     const k1 = [ed.to[0] + tIn[0] * lIn, ed.to[1] + tIn[1] * lIn];
@@ -575,11 +679,21 @@ const cells = STATES.map((state, i) => {
   [[0, 0], [0.5, 0], [1, 1]].forEach(([o, a]) => shadeGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(70,24,24)", "stop-opacity": a })));
   defs.append(shadeGrad);
   const coolGrad = svgEl("linearGradient", { id: `cellCool${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
-  [[0, 0], [0.3, 0], [0.65, 0.58], [1, 0.66]].forEach(([o, a]) => coolGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(200,224,244)", "stop-opacity": a })));
+  [[0, 0], [0.12, 0.08], [0.42, 0.48], [0.65, 0.56], [1, 0.64]].forEach(([o, a]) => coolGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(200,224,244)", "stop-opacity": a })));
   defs.append(coolGrad);
   const hubGrad = svgEl("linearGradient", { id: `cellHub${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
   [[0, 0.5], [0.45, 0.18], [1, 0]].forEach(([o, a]) => hubGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(255,232,224)", "stop-opacity": a })));
   defs.append(hubGrad);
+  const coolHubGrad = svgEl("linearGradient", { id: `cellCoolHub${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0.42], [0.5, 0.16], [1, 0]].forEach(([o, a]) => coolHubGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(196,226,248)", "stop-opacity": a })));
+  defs.append(coolHubGrad);
+  const halo = svgEl("path", { fill: "none", stroke: "rgb(255,228,220)", "stroke-width": 44, "stroke-linejoin": "round", filter: "url(#halo)" });
+  haloMasked.append(halo);
+  const maskCell = svgEl("path", { fill: "black" });
+  haloMask.append(maskCell);
+  const kissGrad = svgEl("linearGradient", { id: `cellKiss${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0], [1, 1]].forEach(([o, a]) => kissGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(244,234,234)", "stop-opacity": a })));
+  defs.append(kissGrad);
   const spill = svgEl("circle", { fill: `url(#cellSpill${i})`, r: 100 });
   spillLayer.append(spill);
 
@@ -594,18 +708,25 @@ const cells = STATES.map((state, i) => {
   coreWrap.append(cool);
   const hub = svgEl("path", { fill: `url(#cellHub${i})` });
   coreWrap.append(hub);
-  const rimGrad = svgEl("linearGradient", { id: `cellRim${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
-  [[0, 0.55], [0.4, 0.3], [0.72, 0.5], [1, 1]].forEach(([o, a]) => rimGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(255,246,242)", "stop-opacity": a })));
-  defs.append(rimGrad);
+  const coolHub = svgEl("path", { fill: `url(#cellCoolHub${i})` });
+  coreWrap.append(coolHub);
   const glowWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
   const glow = svgEl("path", {
     fill: "none",
-    stroke: `url(#cellRim${i})`,
-    "stroke-width": 30,
+    stroke: "rgb(255,232,230)",
+    "stroke-width": 80,
     "stroke-linejoin": "round",
-    filter: "url(#glowRim)",
+    filter: "url(#rimWide)",
   });
-  glowWrap.append(glow);
+  const lip = svgEl("path", {
+    fill: "none",
+    stroke: "rgb(255,238,232)",
+    "stroke-width": 14,
+    "stroke-linejoin": "round",
+    filter: "url(#lip)",
+  });
+  const kiss = svgEl("path", { fill: "none", stroke: `url(#cellKiss${i})`, "stroke-width": 22, "stroke-linejoin": "round", filter: "url(#kiss)" });
+  glowWrap.append(glow, lip, kiss);
   const edge = svgEl("path", {
     fill: "none",
     stroke: "white",
@@ -620,7 +741,7 @@ const cells = STATES.map((state, i) => {
   mark.className = "mark";
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   marksEl.append(mark);
-  return { state, g, fill, glow, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, rimGrad };
+  return { state, g, fill, glow, lip, kiss, kissGrad, halo, maskCell, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, coolHub, coolHubGrad };
 });
 
 /* ---------- Per-frame ---------- */
@@ -695,10 +816,16 @@ function render(current) {
   order.forEach(({ cell, rd, s }) => {
     const th = 180 - rd * 45;
     const dOut = lerp(CFG.dOut, CFG.dOutActive, s);
-    const d = cellPath(th, dOut);
+    const gk = th > 180 ? 1 - s : 0;
+    const grow = [CFG.growLowerIn * gk, CFG.growLowerOut * gk];
+    const d = cellPath(th, dOut, lerp(CFG.bulgeOutFar, CFG.bulgeOutActive, s), grow);
     cell.clipPath.setAttribute("d", d);
     cell.fill.setAttribute("d", d);
     cell.glow.setAttribute("d", d);
+    cell.lip.setAttribute("d", d);
+    cell.halo.setAttribute("d", d);
+    cell.maskCell.setAttribute("d", d);
+    cell.kiss.setAttribute("d", d);
     cell.edge.setAttribute("d", d);
     const gl = glassAt(th);
     cell.fill.setAttribute("fill", `rgb(${gl.rgb.map((v) => v.toFixed(0)).join(",")})`);
@@ -708,8 +835,12 @@ function render(current) {
     const upper = th < 180 ? 1 : 0.45;
     const melt = 1 - 0.45 * upper * clamp(dist - 1, 0, 1);
     cell.softBlur.setAttribute("stdDeviation", (0.25 + 0.7 * upper * clamp(dist, 0, 2)).toFixed(2));
-    cell.glow.setAttribute("opacity", (gl.rim * lerp(th > 180 ? 0.95 : 0.62, CFG.rimActive, s) * melt).toFixed(3));
-    cell.glow.setAttribute("stroke-width", (30 + CFG.rimWiden * s).toFixed(1));
+    const rimFar = th > 180 ? CFG.rimFarLower : CFG.rimFarUpper;
+    cell.glow.setAttribute("opacity", (lerp(rimFar, CFG.rimWide, s) * melt).toFixed(3));
+    cell.glow.setAttribute("stroke-width", (2 * lerp(CFG.rimReachFar, CFG.rimReach, s)).toFixed(1));
+    const lipFar = th > 180 ? CFG.lipLower : CFG.lipFar;
+    cell.lip.setAttribute("stroke", th > 180 && s < 0.5 ? "rgb(238,247,255)" : "rgb(255,238,232)");
+    cell.lip.setAttribute("opacity", (lerp(lipFar, CFG.lipActive, s) * melt).toFixed(3));
     cell.edge.setAttribute("opacity", (gl.edge * (th > 180 ? 0.95 : 0.55) * melt).toFixed(3));
 
     const u = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
@@ -746,10 +877,18 @@ function render(current) {
     cell.cool.setAttribute("opacity", (CFG.coolGain * coolK).toFixed(3));
 
     hubLight(cell, u, d, s);
-    cell.rimGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
-    cell.rimGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
-    cell.rimGrad.setAttribute("x2", (CFG.cx + u[0] * (dOut + 4)).toFixed(1));
-    cell.rimGrad.setAttribute("y2", (CFG.cy + u[1] * (dOut + 4)).toFixed(1));
+    cell.coolHubGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
+    cell.coolHubGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
+    cell.coolHubGrad.setAttribute("x2", (CFG.cx + u[0] * 250).toFixed(1));
+    cell.coolHubGrad.setAttribute("y2", (CFG.cy + u[1] * 250).toFixed(1));
+    cell.coolHub.setAttribute("d", d);
+    cell.coolHub.setAttribute("opacity", (CFG.coolHubGain * coolK).toFixed(3));
+    cell.kissGrad.setAttribute("x1", (mx0 + vv[0] * half * 0.62).toFixed(1));
+    cell.kissGrad.setAttribute("y1", (my0 + vv[1] * half * 0.62).toFixed(1));
+    cell.kissGrad.setAttribute("x2", (mx0 + vv[0] * half * 1.0).toFixed(1));
+    cell.kissGrad.setAttribute("y2", (my0 + vv[1] * half * 1.0).toFixed(1));
+    cell.kiss.setAttribute("opacity", (CFG.kissGain * coolK).toFixed(3));
+    cell.halo.setAttribute("opacity", (CFG.haloGain * s).toFixed(3));
 
     const [sx0, sy0] = [CFG.cx + u[0] * 262, CFG.cy + u[1] * 262];
     cell.spillGrad.setAttribute("cx", sx0.toFixed(1));
