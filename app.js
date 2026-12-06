@@ -115,9 +115,13 @@ hour = ((hour % 24) + 24) % 24;
 if (frozen || reduced) document.body.classList.add("is-still");
 if (frozen) document.body.classList.add("is-frozen");
 
+/* On-screen scale of the 1080×1920 stage. Cached so a drag does not
+   call getBoundingClientRect on every pointermove. */
+let viewScale = 1;
 function fit() {
-  const s = Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920);
-  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  const raw = Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920);
+  viewScale = raw > 0 ? raw : 1;
+  stage.style.transform = `translate(-50%, -50%) scale(${viewScale})`;
 }
 window.addEventListener("resize", fit);
 fit();
@@ -436,9 +440,18 @@ paintTone(document.getElementById("tone"));
 /* ---------- SVG scaffolding ---------- */
 
 const NS = "http://www.w3.org/2000/svg";
+function setAttr(el, name, value) {
+  const bag = el.__a || (el.__a = Object.create(null));
+  if (bag[name] === value) return;
+  bag[name] = value;
+  Element.prototype.setAttribute.call(el, name, value);
+}
+Element.prototype.setAttr = function (name, value) {
+  setAttr(this, name, value);
+};
 function svgEl(name, attrs) {
   const el = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs || {})) setAttr(el, k, String(v));
   return el;
 }
 function blurFilter(id, std) {
@@ -589,7 +602,7 @@ const SIDE = (CFG.sideDeg * Math.PI) / 180;
 const TAN_HALF = Math.tan(SIDE);
 const COS_HALF = Math.cos(SIDE);
 
-function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
+function cellBeziers(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
   const th = (thetaDeg * Math.PI) / 180;
   const ux = Math.cos(th);
   const uy = -Math.sin(th);
@@ -626,8 +639,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     A.push([c[0] + (toPrev[0] / lp) * f, c[1] + (toPrev[1] / lp) * f]);
     B.push([c[0] + (toNext[0] / ln) * f, c[1] + (toNext[1] / ln) * f]);
   }
-  const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-    const sq = CFG.bulgeSkew;
+  const sq = CFG.bulgeSkew;
   const bulge = [
     [CFG.bulgeSide * (1 - sq), CFG.bulgeSide * (1 - sq)],
     [bulgeOut * (1 + sq), bulgeOut * (1 - sq)],
@@ -657,7 +669,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
     return [(p[0] - q[0]) / l, (p[1] - q[1]) / l];
   };
-  let d = `M${fmt(B[0])}`;
+  const segs = [];
   for (let e = 0; e < 4; e++) {
     const ed = edges[e];
     const next = (e + 1) % 4;
@@ -670,7 +682,19 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     const lOut = Math.hypot(corner[0] - nb[0], corner[1] - nb[1]) * kc;
     const k1 = [ed.to[0] + tIn[0] * lIn, ed.to[1] + tIn[1] * lIn];
     const k2 = [nb[0] + tOut[0] * lOut, nb[1] + tOut[1] * lOut];
-    d += ` C${fmt(ed.c1)} ${fmt(ed.c2)} ${fmt(ed.to)} C${fmt(k1)} ${fmt(k2)} ${fmt(nb)}`;
+    segs.push([ed.from, ed.c1, ed.c2, ed.to]);
+    segs.push([ed.to, k1, k2, nb]);
+  }
+  return segs;
+}
+
+function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
+  const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  const segs = cellBeziers(thetaDeg, dOut, bulgeOut, grow, growM, rs);
+  let d = `M${fmt(segs[0][0])}`;
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    d += ` C${fmt(s[1])} ${fmt(s[2])} ${fmt(s[3])}`;
   }
   return `${d}Z`;
 }
@@ -815,7 +839,7 @@ const cells = STATES.map((state, i) => {
   mark.className = "mark";
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   marksEl.append(mark);
-  return { lift, liftGrad, hubStops, seam, seamGrad, state, g, fill, glow, rimAx, rimStops, lip, sheen, sheenGrad, kiss, kissGrad, halo, maskCell, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, coolHub, coolHubGrad };
+  return { i, lift, liftGrad, hubStops, seam, seamGrad, state, g, fill, glow, rimAx, rimStops, lip, sheen, sheenGrad, kiss, kissGrad, halo, maskCell, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, coolHub, coolHubGrad };
 });
 
 /* ---------- Per-frame ---------- */
@@ -834,18 +858,18 @@ function tickFade(dh) {
 }
 
 function hubLight(cell, u, d, s) {
-  cell.hubGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
-  cell.hubGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
-  cell.hubGrad.setAttribute("x2", (CFG.cx + u[0] * 300).toFixed(1));
-  cell.hubGrad.setAttribute("y2", (CFG.cy + u[1] * 300).toFixed(1));
-  cell.hub.setAttribute("d", d);
+  cell.hubGrad.setAttr("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
+  cell.hubGrad.setAttr("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
+  cell.hubGrad.setAttr("x2", (CFG.cx + u[0] * 300).toFixed(1));
+  cell.hubGrad.setAttr("y2", (CFG.cy + u[1] * 300).toFixed(1));
+  cell.hub.setAttr("d", d);
   const mid = 4 * s * (1 - s);
   const prof = u[0] < 0 && u[1] > 0 ? CFG.hubMidLower : CFG.hubMidUpper;
   cell.hubStops.forEach((st, k) => {
-    st.setAttribute("offset", prof.stops[k][0]);
-    st.setAttribute("stop-opacity", lerp(CFG.hubStopsBase[k][1], prof.stops[k][1], mid).toFixed(3));
+    st.setAttr("offset", prof.stops[k][0]);
+    st.setAttr("stop-opacity", lerp(CFG.hubStopsBase[k][1], prof.stops[k][1], mid).toFixed(3));
   });
-  cell.hub.setAttribute("opacity", (CFG.hubGain * s + prof.gain * mid).toFixed(3));
+  cell.hub.setAttr("opacity", (CFG.hubGain * s + prof.gain * mid).toFixed(3));
 }
 
 /** Continuous index on the 8-state ring: integer when a state is fully active. */
@@ -855,11 +879,128 @@ function kfAt(cur) {
   return j - 1 + smooth((t - 3 * j + 0.5) / 1);
 }
 
+let dialGL = null;
+let bgBaked = null;
+const wantGL = (!frozen || params.get("renderer") === "gl") && params.get("renderer") !== "svg" && typeof window.createDialGL === "function";
+if (wantGL) {
+  const glCanvas = document.createElement("canvas");
+  glCanvas.className = "dial";
+  glCanvas.id = "dialCanvas";
+  glCanvas.setAttribute("aria-hidden", "true");
+  dialGL = window.createDialGL(glCanvas, {
+    CFG,
+    GLASS,
+    RING_FADE,
+    TICK,
+    TAN_HALF,
+    COS_HALF,
+    glassAt,
+    ringAlpha,
+    hourDelta,
+    ringDelta,
+    polar,
+    smooth,
+    lerp,
+    clamp,
+    kfAt,
+    labelAlpha,
+    tickFade,
+    pad,
+    cellBeziers,
+  });
+  if (dialGL) {
+    document.body.classList.add("is-gl");
+    const bgSources = {
+      sky: skyCanvas,
+      fog: document.getElementById("fog"),
+      shaft: document.getElementById("shaft"),
+      edges: document.getElementById("edges"),
+      tone: document.getElementById("tone"),
+    };
+    const grainEl = stage.querySelector(".grain");
+    bgBaked = document.createElement("canvas");
+    bgBaked.className = "bg-baked";
+    bgBaked.id = "bgBaked";
+    bgBaked.setAttribute("aria-hidden", "true");
+    grainEl.insertAdjacentElement("afterend", bgBaked);
+    dial.insertAdjacentElement("afterend", glCanvas);
+    dial.style.display = "none";
+    for (const el of [bgSources.sky, bgSources.fog, bgSources.shaft, bgSources.edges, bgSources.tone, grainEl]) {
+      el.style.display = "none";
+    }
+
+    const grainImg = new Image();
+    const bakeBg = () => {
+      dialGL.bakeBackground(bgBaked, bgSources, grainImg);
+      renderedHour = NaN;
+      if (Number.isFinite(hour)) render(hour);
+    };
+    dialGL.bakeBackground(bgBaked, bgSources, null);
+    grainImg.onload = bakeBg;
+    grainImg.src = "grain.png";
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        dialGL.rebuildLabelAtlas();
+        renderedHour = NaN;
+        render(hour);
+      });
+    }
+    glCanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    glCanvas.addEventListener("webglcontextrestored", () => {
+      renderedHour = NaN;
+      dialGL.invalidateGlass();
+      dialGL.rebuildLabelAtlas();
+      bakeBg();
+    });
+  }
+}
+
+let renderedHour = NaN;
+let renderedShown = -1;
+let renderedMarksKf = NaN;
 function render(current) {
+  if (current === renderedHour) return;
+  renderedHour = current;
   const cur = wrapHour(current);
   const shown = Math.floor(cur + 0.5) % 24;
-  const state = stateAt(shown);
-  sub.textContent = `${pad(shown)}:00 · ${state.name} · ${rangeText(state)}`;
+  if (shown !== renderedShown) {
+    renderedShown = shown;
+    const state = stateAt(shown);
+    sub.textContent = `${pad(shown)}:00 · ${state.name} · ${rangeText(state)}`;
+  }
+
+  const kf = kfAt(cur);
+
+  if (dialGL) {
+    dialGL.renderFrame(cur, kf);
+    if (kf !== renderedMarksKf) {
+      renderedMarksKf = kf;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const rd = ringDelta(i, kf);
+        const s = smooth(1 - Math.abs(rd));
+        const far = clamp(2 - Math.abs(rd), 0, 1);
+        if (far <= 0.001) {
+          if (cell.mark.__vis !== false) {
+            cell.mark.__vis = false;
+            cell.mark.style.visibility = "hidden";
+          }
+          continue;
+        }
+        if (cell.mark.__vis !== true) {
+          cell.mark.__vis = true;
+          cell.mark.style.visibility = "visible";
+        }
+        const th = 180 - rd * 45;
+        const [mx, my] = polar(th, CFG.markD);
+        cell.mark.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        cell.mark.style.opacity = (far * lerp(0.78, 1, s)).toFixed(3);
+        cell.mark.classList.toggle("is-active", s > 0.6);
+      }
+    }
+    return;
+  }
 
   for (let i = 0; i < 96; i++) {
     const { el, kind } = tickEls[i];
@@ -868,11 +1009,11 @@ function render(current) {
     const t = TICK[kind];
     const [x1, y1] = polar(deg, CFG.r);
     const [x2, y2] = polar(deg, CFG.r + t.len);
-    el.setAttribute("x1", x1.toFixed(2));
-    el.setAttribute("y1", y1.toFixed(2));
-    el.setAttribute("x2", x2.toFixed(2));
-    el.setAttribute("y2", y2.toFixed(2));
-    el.setAttribute("opacity", (t.base * tickFade(dh)).toFixed(3));
+    el.setAttr("x1", x1.toFixed(2));
+    el.setAttr("y1", y1.toFixed(2));
+    el.setAttr("x2", x2.toFixed(2));
+    el.setAttr("y2", y2.toFixed(2));
+    el.setAttr("opacity", (t.base * tickFade(dh)).toFixed(3));
   }
 
   labelEls.forEach((el, h) => {
@@ -882,14 +1023,12 @@ function render(current) {
     let rot = dh * 15;
     if (rot > 90) rot -= 180;
     if (rot < -90) rot += 180;
-    el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
-    el.setAttribute("opacity", labelAlpha(dh).toFixed(3));
+    el.setAttr("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+    el.setAttr("opacity", labelAlpha(dh).toFixed(3));
     const near = clamp(1 - Math.abs(dh) / 0.6, 0, 1);
-    el.setAttribute("font-size", (35 + 5 * smooth(near)).toFixed(2));
-    el.setAttribute("font-weight", near > 0.5 ? "500" : "400");
+    el.setAttr("font-size", (35 + 5 * smooth(near)).toFixed(2));
+    el.setAttr("font-weight", near > 0.5 ? "500" : "400");
   });
-
-  const kf = kfAt(cur);
 
   const order = cells
     .map((cell, i) => {
@@ -906,62 +1045,62 @@ function render(current) {
     const nearActive = clamp((th - 112.5) / 22.5, 0, 1);
     const grow = [CFG.growLowerIn * gk + CFG.growUpperIn * uk, CFG.growLowerOut * gk + CFG.growActiveOut * s + CFG.growUpperOut * uk];
     const d = cellPath(th, dOut, lerp(th < 180 ? CFG.bulgeOutUpper : CFG.bulgeOutFar, CFG.bulgeOutActive, s), grow, [CFG.growUpperMIn * uk * nearActive, CFG.growUpperMOut * uk * nearActive], [1, lerp(1, CFG.upperLowerOutRadius, uk), 1, 1]);
-    cell.clipPath.setAttribute("d", d);
-    cell.fill.setAttribute("d", d);
-    cell.glow.setAttribute("d", d);
-    cell.lip.setAttribute("d", d);
-    cell.halo.setAttribute("d", d);
-    cell.maskCell.setAttribute("d", d);
-    cell.kiss.setAttribute("d", d);
-    cell.edge.setAttribute("d", d);
+    cell.clipPath.setAttr("d", d);
+    cell.fill.setAttr("d", d);
+    cell.glow.setAttr("d", d);
+    cell.lip.setAttr("d", d);
+    cell.halo.setAttr("d", d);
+    cell.maskCell.setAttr("d", d);
+    cell.kiss.setAttr("d", d);
+    cell.edge.setAttr("d", d);
     const gl = glassAt(th);
-    cell.fill.setAttribute("fill", `rgb(${gl.rgb.map((v) => v.toFixed(0)).join(",")})`);
-    cell.fill.setAttribute("fill-opacity", gl.a.toFixed(3));
+    cell.fill.setAttr("fill", `rgb(${gl.rgb.map((v) => v.toFixed(0)).join(",")})`);
+    cell.fill.setAttr("fill-opacity", gl.a.toFixed(3));
 
     const dist = Math.abs(rd);
     const upper = th < 180 ? 1 : 0.45;
     const melt = 1 - 0.45 * upper * clamp(dist - 1, 0, 1);
-    cell.softBlur.setAttribute("stdDeviation", (0.25 + 0.7 * upper * clamp(dist, 0, 2)).toFixed(2));
+    cell.softBlur.setAttr("stdDeviation", (0.25 + 0.7 * upper * clamp(dist, 0, 2)).toFixed(2));
     const rimFar = th > 180 ? CFG.rimFarLower : CFG.rimFarUpper;
-    cell.glow.setAttribute("opacity", (lerp(rimFar, CFG.rimWide, s) * melt).toFixed(3));
-    cell.glow.setAttribute("stroke-width", (2 * lerp(th < 180 ? CFG.rimReachUpper : CFG.rimReachFar, CFG.rimReach, s)).toFixed(1));
+    cell.glow.setAttr("opacity", (lerp(rimFar, CFG.rimWide, s) * melt).toFixed(3));
+    cell.glow.setAttr("stroke-width", (2 * lerp(th < 180 ? CFG.rimReachUpper : CFG.rimReachFar, CFG.rimReach, s)).toFixed(1));
     const lipFar = th > 180 ? CFG.lipLower : CFG.lipFar;
     const lowerLip = th > 180 && s < 0.5;
-    cell.lip.setAttribute("stroke", lowerLip ? "rgb(238,247,255)" : "rgb(252,242,246)");
-    cell.lip.setAttribute("filter", lowerLip ? "url(#lipSoft)" : "url(#lip)");
-    cell.lip.setAttribute("stroke-width", lowerLip ? "10" : "14");
-    cell.rimStops.forEach((st) => st.setAttribute("stop-color", th < 180 ? `rgb(255,${Math.round(lerp(CFG.rimUpperG, 237, s))},${Math.round(lerp(CFG.rimUpperB, 242, s))})` : s < 0.5 ? "rgb(232,243,252)" : "rgb(250,237,242)"));
-    cell.rimStops.forEach((st, k) => st.setAttribute("stop-opacity", lerp(CFG.rimAxisUpper[k][1], CFG.rimAxis[k][1], th > 180 ? 1 : s).toFixed(3)));
+    cell.lip.setAttr("stroke", lowerLip ? "rgb(238,247,255)" : "rgb(252,242,246)");
+    cell.lip.setAttr("stroke-width", lowerLip ? "10" : "14");
+    cell.lip.setAttr("filter", lowerLip ? "url(#lipSoft)" : "url(#lip)");
+    cell.rimStops.forEach((st) => st.setAttr("stop-color", th < 180 ? `rgb(255,${Math.round(lerp(CFG.rimUpperG, 237, s))},${Math.round(lerp(CFG.rimUpperB, 242, s))})` : s < 0.5 ? "rgb(232,243,252)" : "rgb(250,237,242)"));
+    cell.rimStops.forEach((st, k) => st.setAttr("stop-opacity", lerp(CFG.rimAxisUpper[k][1], CFG.rimAxis[k][1], th > 180 ? 1 : s).toFixed(3)));
     const sa = ((th - 22.5) * Math.PI) / 180;
     const sm0x = CFG.cx + Math.cos(sa) * CFG.seamR0;
     const sm0y = CFG.cy - Math.sin(sa) * CFG.seamR0;
     const sm1x = CFG.cx + Math.cos(sa) * CFG.seamR1;
     const sm1y = CFG.cy - Math.sin(sa) * CFG.seamR1;
-    cell.seam.setAttribute("d", `M${sm0x.toFixed(1)} ${sm0y.toFixed(1)}L${sm1x.toFixed(1)} ${sm1y.toFixed(1)}`);
-    cell.seamGrad.setAttribute("x1", sm0x.toFixed(1));
-    cell.seamGrad.setAttribute("y1", sm0y.toFixed(1));
-    cell.seamGrad.setAttribute("x2", sm1x.toFixed(1));
-    cell.seamGrad.setAttribute("y2", sm1y.toFixed(1));
-    cell.seam.setAttribute("opacity", (th < 180 ? CFG.seamGain * (1 - s) * melt : 0).toFixed(3));
+    cell.seam.setAttr("d", `M${sm0x.toFixed(1)} ${sm0y.toFixed(1)}L${sm1x.toFixed(1)} ${sm1y.toFixed(1)}`);
+    cell.seamGrad.setAttr("x1", sm0x.toFixed(1));
+    cell.seamGrad.setAttr("y1", sm0y.toFixed(1));
+    cell.seamGrad.setAttr("x2", sm1x.toFixed(1));
+    cell.seamGrad.setAttr("y2", sm1y.toFixed(1));
+    cell.seam.setAttr("opacity", (th < 180 ? CFG.seamGain * (1 - s) * melt : 0).toFixed(3));
     const ua = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
-    cell.rimAx.setAttribute("x1", (CFG.cx + ua[0] * CFG.dIn).toFixed(1));
-    cell.rimAx.setAttribute("y1", (CFG.cy + ua[1] * CFG.dIn).toFixed(1));
-    cell.rimAx.setAttribute("x2", (CFG.cx + ua[0] * (dOut + 4)).toFixed(1));
-    cell.rimAx.setAttribute("y2", (CFG.cy + ua[1] * (dOut + 4)).toFixed(1));
-    cell.lip.setAttribute("opacity", (lerp(lipFar, CFG.lipActive, s) * melt).toFixed(3));
+    cell.rimAx.setAttr("x1", (CFG.cx + ua[0] * CFG.dIn).toFixed(1));
+    cell.rimAx.setAttr("y1", (CFG.cy + ua[1] * CFG.dIn).toFixed(1));
+    cell.rimAx.setAttr("x2", (CFG.cx + ua[0] * (dOut + 4)).toFixed(1));
+    cell.rimAx.setAttr("y2", (CFG.cy + ua[1] * (dOut + 4)).toFixed(1));
+    cell.lip.setAttr("opacity", (lerp(lipFar, CFG.lipActive, s) * melt).toFixed(3));
     const crisp = th > 180 ? CFG.edgeFarLower * clamp((th - 230) / 17.5, 0, 1) * (1 - s) : 0;
-    cell.edge.setAttribute("stroke", th > 180 && s < 0.5 ? "rgb(226,243,252)" : "white");
-    cell.edge.setAttribute("opacity", Math.max(gl.edge * (th > 180 ? 0.6 : 0.55) * melt, crisp).toFixed(3));
+    cell.edge.setAttr("stroke", th > 180 && s < 0.5 ? "rgb(226,243,252)" : "white");
+    cell.edge.setAttr("opacity", Math.max(gl.edge * (th > 180 ? 0.6 : 0.55) * melt, crisp).toFixed(3));
 
     const u = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
     const [cx0, cy0] = [CFG.cx + u[0] * 270, CFG.cy + u[1] * 270];
-    cell.coreGrad.setAttribute("cx", cx0.toFixed(1));
-    cell.coreGrad.setAttribute("cy", cy0.toFixed(1));
-    cell.coreGrad.setAttribute("r", "235");
-    cell.core.setAttribute("cx", cx0.toFixed(1));
-    cell.core.setAttribute("cy", cy0.toFixed(1));
-    cell.core.setAttribute("r", "235");
-    cell.core.setAttribute("opacity", (CFG.coreGain * s).toFixed(3));
+    cell.coreGrad.setAttr("cx", cx0.toFixed(1));
+    cell.coreGrad.setAttr("cy", cy0.toFixed(1));
+    cell.coreGrad.setAttr("r", "235");
+    cell.core.setAttr("cx", cx0.toFixed(1));
+    cell.core.setAttr("cy", cy0.toFixed(1));
+    cell.core.setAttr("r", "235");
+    cell.core.setAttr("opacity", (CFG.coreGain * s).toFixed(3));
 
     // Upper neighbours of the active cell darken toward the contact edge, as in the source frames.
     const thr = (th * Math.PI) / 180;
@@ -970,60 +1109,60 @@ function render(current) {
     const half = dmid * TAN_HALF - CFG.gap / COS_HALF;
     const mx0 = CFG.cx + u[0] * dmid;
     const my0 = CFG.cy + u[1] * dmid;
-    cell.shadeGrad.setAttribute("x1", (mx0 - vv[0] * half * 0.1).toFixed(1));
-    cell.shadeGrad.setAttribute("y1", (my0 - vv[1] * half * 0.1).toFixed(1));
-    cell.shadeGrad.setAttribute("x2", (mx0 - vv[0] * half * 1.05).toFixed(1));
-    cell.shadeGrad.setAttribute("y2", (my0 - vv[1] * half * 1.05).toFixed(1));
-    cell.shade.setAttribute("d", d);
+    cell.shadeGrad.setAttr("x1", (mx0 - vv[0] * half * 0.1).toFixed(1));
+    cell.shadeGrad.setAttr("y1", (my0 - vv[1] * half * 0.1).toFixed(1));
+    cell.shadeGrad.setAttr("x2", (mx0 - vv[0] * half * 1.05).toFixed(1));
+    cell.shadeGrad.setAttr("y2", (my0 - vv[1] * half * 1.05).toFixed(1));
+    cell.shade.setAttr("d", d);
     const shadeK = th < 180 ? clamp(1.25 - Math.abs(rd - 1) * 1.6, 0, 1) : 0;
-    cell.shade.setAttribute("opacity", (CFG.shadeGain * shadeK).toFixed(3));
+    cell.shade.setAttr("opacity", (CFG.shadeGain * shadeK).toFixed(3));
 
-    cell.coolGrad.setAttribute("x1", (mx0 + vv[0] * half * 0.1).toFixed(1));
-    cell.coolGrad.setAttribute("y1", (my0 + vv[1] * half * 0.1).toFixed(1));
-    cell.coolGrad.setAttribute("x2", (mx0 + vv[0] * half * 1.05).toFixed(1));
-    cell.coolGrad.setAttribute("y2", (my0 + vv[1] * half * 1.05).toFixed(1));
-    cell.cool.setAttribute("d", d);
+    cell.coolGrad.setAttr("x1", (mx0 + vv[0] * half * 0.1).toFixed(1));
+    cell.coolGrad.setAttr("y1", (my0 + vv[1] * half * 0.1).toFixed(1));
+    cell.coolGrad.setAttr("x2", (mx0 + vv[0] * half * 1.05).toFixed(1));
+    cell.coolGrad.setAttr("y2", (my0 + vv[1] * half * 1.05).toFixed(1));
+    cell.cool.setAttr("d", d);
     const coolK = th > 180 ? clamp(1.25 - Math.abs(rd + 1) * 1.6, 0, 1) : 0;
-    cell.cool.setAttribute("opacity", (CFG.coolGain * coolK).toFixed(3));
+    cell.cool.setAttr("opacity", (CFG.coolGain * coolK).toFixed(3));
 
     hubLight(cell, u, d, s);
-    cell.sheenGrad.setAttribute("x1", (mx0 - vv[0] * half).toFixed(1));
-    cell.sheenGrad.setAttribute("y1", (my0 - vv[1] * half).toFixed(1));
-    cell.sheenGrad.setAttribute("x2", (mx0 + vv[0] * half).toFixed(1));
-    cell.sheenGrad.setAttribute("y2", (my0 + vv[1] * half).toFixed(1));
+    cell.sheenGrad.setAttr("x1", (mx0 - vv[0] * half).toFixed(1));
+    cell.sheenGrad.setAttr("y1", (my0 - vv[1] * half).toFixed(1));
+    cell.sheenGrad.setAttr("x2", (mx0 + vv[0] * half).toFixed(1));
+    cell.sheenGrad.setAttr("y2", (my0 + vv[1] * half).toFixed(1));
     {
       const sg = th > 180 ? 1 : -1;
       const lcx = CFG.cx + u[0] * CFG.liftD + vv[0] * CFG.liftT * sg;
       const lcy = CFG.cy + u[1] * CFG.liftD + vv[1] * CFG.liftT * sg;
-      cell.lift.setAttribute("cx", lcx.toFixed(1));
-      cell.lift.setAttribute("cy", lcy.toFixed(1));
-      cell.liftGrad.setAttribute("cx", lcx.toFixed(1));
-      cell.liftGrad.setAttribute("cy", lcy.toFixed(1));
-      cell.lift.setAttribute("opacity", (CFG.liftGain * 4 * s * (1 - s)).toFixed(3));
+      cell.lift.setAttr("cx", lcx.toFixed(1));
+      cell.lift.setAttr("cy", lcy.toFixed(1));
+      cell.liftGrad.setAttr("cx", lcx.toFixed(1));
+      cell.liftGrad.setAttr("cy", lcy.toFixed(1));
+      cell.lift.setAttr("opacity", (CFG.liftGain * 4 * s * (1 - s)).toFixed(3));
     }
-    cell.sheen.setAttribute("d", d);
-    cell.sheen.setAttribute("opacity", (CFG.sheenGain * s).toFixed(3));
-    cell.coolHubGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
-    cell.coolHubGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
-    cell.coolHubGrad.setAttribute("x2", (CFG.cx + u[0] * 250).toFixed(1));
-    cell.coolHubGrad.setAttribute("y2", (CFG.cy + u[1] * 250).toFixed(1));
-    cell.coolHub.setAttribute("d", d);
-    cell.coolHub.setAttribute("opacity", (CFG.coolHubGain * coolK).toFixed(3));
-    cell.kissGrad.setAttribute("x1", (mx0 + vv[0] * half * 0.62).toFixed(1));
-    cell.kissGrad.setAttribute("y1", (my0 + vv[1] * half * 0.62).toFixed(1));
-    cell.kissGrad.setAttribute("x2", (mx0 + vv[0] * half * 1.0).toFixed(1));
-    cell.kissGrad.setAttribute("y2", (my0 + vv[1] * half * 1.0).toFixed(1));
-    cell.kiss.setAttribute("opacity", (CFG.kissGain * coolK).toFixed(3));
-    cell.halo.setAttribute("opacity", (CFG.haloGain * s).toFixed(3));
+    cell.sheen.setAttr("d", d);
+    cell.sheen.setAttr("opacity", (CFG.sheenGain * s).toFixed(3));
+    cell.coolHubGrad.setAttr("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
+    cell.coolHubGrad.setAttr("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
+    cell.coolHubGrad.setAttr("x2", (CFG.cx + u[0] * 250).toFixed(1));
+    cell.coolHubGrad.setAttr("y2", (CFG.cy + u[1] * 250).toFixed(1));
+    cell.coolHub.setAttr("d", d);
+    cell.coolHub.setAttr("opacity", (CFG.coolHubGain * coolK).toFixed(3));
+    cell.kissGrad.setAttr("x1", (mx0 + vv[0] * half * 0.62).toFixed(1));
+    cell.kissGrad.setAttr("y1", (my0 + vv[1] * half * 0.62).toFixed(1));
+    cell.kissGrad.setAttr("x2", (mx0 + vv[0] * half * 1.0).toFixed(1));
+    cell.kissGrad.setAttr("y2", (my0 + vv[1] * half * 1.0).toFixed(1));
+    cell.kiss.setAttr("opacity", (CFG.kissGain * coolK).toFixed(3));
+    cell.halo.setAttr("opacity", (CFG.haloGain * s).toFixed(3));
 
     const [sx0, sy0] = [CFG.cx + u[0] * 262, CFG.cy + u[1] * 262];
-    cell.spillGrad.setAttribute("cx", sx0.toFixed(1));
-    cell.spillGrad.setAttribute("cy", sy0.toFixed(1));
-    cell.spillGrad.setAttribute("r", "330");
-    cell.spill.setAttribute("cx", sx0.toFixed(1));
-    cell.spill.setAttribute("cy", sy0.toFixed(1));
-    cell.spill.setAttribute("r", "330");
-    cell.spill.setAttribute("opacity", (CFG.spillGain * s).toFixed(3));
+    cell.spillGrad.setAttr("cx", sx0.toFixed(1));
+    cell.spillGrad.setAttr("cy", sy0.toFixed(1));
+    cell.spillGrad.setAttr("r", "330");
+    cell.spill.setAttr("cx", sx0.toFixed(1));
+    cell.spill.setAttr("cy", sy0.toFixed(1));
+    cell.spill.setAttr("r", "330");
+    cell.spill.setAttr("opacity", (CFG.spillGain * s).toFixed(3));
 
     const [mx, my] = polar(th, CFG.markD);
     cell.mark.style.left = `${mx.toFixed(1)}px`;
@@ -1122,7 +1261,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 function stageScale() {
-  return frame.getBoundingClientRect().width / 1080;
+  return viewScale;
 }
 
 if (frozen) {
@@ -1209,13 +1348,13 @@ if (frozen) {
   function syncLabels() {
     el.mode.textContent = T.modes[mode];
     el.lblPlay.textContent = mode === "preview" ? T.pause : T.preview;
-    el.btnPlay.setAttribute("aria-label", el.lblPlay.textContent);
+    el.btnPlay.setAttr("aria-label", el.lblPlay.textContent);
     el.lblNow.textContent = `${T.now} ${clock(localHour())}`;
     el.btnNow.classList.toggle("is-on", mode === "live");
-    el.btnNow.setAttribute("aria-pressed", mode === "live" ? "true" : "false");
+    el.btnNow.setAttr("aria-pressed", mode === "live" ? "true" : "false");
     const on = audio.started && !audio.muted;
     el.lblSound.textContent = audio.started || !begun ? (on ? T.soundOn : T.soundOff) : T.soundNA;
-    el.btnSound.setAttribute("aria-pressed", on ? "true" : "false");
+    el.btnSound.setAttr("aria-pressed", on ? "true" : "false");
   }
 
   function setMode(next) {
@@ -1508,8 +1647,8 @@ if (frozen) {
     } else if (mode !== "live") {
       audio.tick(strength);
     }
-    frame.setAttribute("aria-valuenow", String(whole));
-    frame.setAttribute("aria-valuetext", `${pad(whole)}:00, ${state.name}`);
+    frame.setAttr("aria-valuenow", String(whole));
+    frame.setAttr("aria-valuetext", `${pad(whole)}:00, ${state.name}`);
   }
 
   let last = performance.now();
