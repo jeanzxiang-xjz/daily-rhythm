@@ -24,25 +24,32 @@ const CFG = {
   growLowerOut: 11,
   bulgeIn: 2,
   cornerK: 0.5,
-  cornerKIn: 0.38,
+  cornerKIn: 0.5,
   bulgeSkew: 0.45,
   radiusSkew: 0.04,
   coreGain: 0,
-  hubGain: 0.15,
-  rimWide: 0.75,
-  rimReach: 40,
+  rimAxis: [[0, 0.6], [0.45, 0.95], [1, 1]],
+  rimAxisUpper: [[0, 0.1], [0.5, 0.3], [1, 1]],
+  sheenGain: 1,
+  sheenBands: [[0, 0, "rgb(255,244,240)"], [0.2, 0, "rgb(255,244,240)"], [0.32, 0.1, "rgb(255,244,240)"], [0.44, 0, "rgb(255,244,240)"], [0.6, 0.07, "rgb(150,70,66)"], [0.74, 0, "rgb(150,70,66)"], [1, 0, "rgb(255,244,240)"]],
+  growActiveOut: 5,
+  upperOutScale: 1.0,
+  cornerKUpperOut: 0.36,
+  hubGain: 0,
+  rimWide: 0.68,
+  rimReach: 34,
   rimReachFar: 24,
-  rimFarUpper: 0.05,
-  rimFarLower: 0.12,
-  lipActive: 0.2,
+  rimFarUpper: 0.12,
+  rimFarLower: 0.06,
+  lipActive: 0.32,
   lipFar: 0.05,
-  lipLower: 0.3,
+  lipLower: 0.08,
   coolGain: 1,
   coolHubGain: 1,
-  kissGain: 0.45,
+  kissGain: 0.25,
   haloGain: 0.4,
-  haloR: 372,
-  ringOuterGain: 0.26,
+  haloR: 356,
+  ringOuterGain: 0.2,
   ringOuterOffset: 5,
   ringOuterWidth: 16,
   spillGain: 0.15,
@@ -277,8 +284,9 @@ paintLight(document.getElementById("fog"), LAYERS.fog, LAYERS.bloom);
 
 /* Authored edges: a warm shaft hugging the ring with a crisp lower edge, and a cloud-bank edge in the lower-left fog. */
 const EDGES = {
-  hug: { rgb: [22, 5, 1], reach: 40, rise0: -3, rise1: 6, fall0: 9, fall1: 31 },
-  sat: { rgb: [212, 104, 88], alpha: 0.09, reach: 70, rise0: -1, rise1: 6, fall0: 10, fall1: 26 },
+  hug: { rgb: [22, 5, 1], reach: 40, rise0: -1.5, rise1: 7.5, fall0: 11, fall1: 31 },
+  sat: { rgb: [212, 100, 84], alpha: 0.17, reach: 70, rise0: 0.5, rise1: 7.5, fall0: 11.5, fall1: 27 },
+  mottle: { y0: 1180, y1: 1620, sx: 120, sy: 30, amp: 2.4 },
   streaks: [
     { x: 375, y: 1436, x2: 531, y2: 1373, amp: 4, below: 6, above: 45 },
     { x: 234, y: 1334, x2: 390, y2: 1256, amp: 3, below: 8, above: 50 },
@@ -287,6 +295,19 @@ const EDGES = {
     { x: 359, y: 1569, x2: 516, y2: 1514, amp: 2.5, below: 8, above: 55 },
   ],
 };
+function hash2(i, j) {
+  const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function vnoise(x, y) {
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const fx = smooth(x - i);
+  const fy = smooth(y - j);
+  return lerp(lerp(hash2(i, j), hash2(i + 1, j), fx), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), fx), fy);
+}
+
 function paintEdges(canvas) {
   const W = 540;
   const H = 960;
@@ -329,11 +350,23 @@ function paintEdges(canvas) {
           const side = st.ux > 0 ? t : -t;
           const across = side > 0 ? 1 - smooth(side / st.below) : Math.exp(side / st.above);
           const ends = smooth(u / 45) * smooth((st.len - u) / 45);
-          const w = across * ends * st.amp;
+          const broken = smooth((vnoise(x / 48 + st.x * 0.01, y / 34) - 0.3) / 0.4);
+          const w = across * ends * st.amp * (0.25 + 0.75 * broken);
           R += w;
           G += w * 0.55;
           B += w * 0.55;
         }
+      }
+      if (outside > 0 && EDGES.mottle) {
+        const m = EDGES.mottle;
+        const band = smooth((y - m.y0) / 90) * (1 - smooth((y - m.y1) / 120)) * Math.exp(-Math.max(0, x - 360) / 120);
+        const xr = x * 0.94 + y * 0.34;
+        const yr = -x * 0.34 + y * 0.94;
+        const n = vnoise(xr / m.sx + 3.1, yr / m.sy + 1.7) * 0.65 + vnoise(xr / (m.sx * 0.45) + 9.2, yr / (m.sy * 0.45) + 4.4) * 0.35;
+        const w = band * m.amp * smooth((n - 0.42) / 0.36);
+        R += w;
+        G += w * 0.55;
+        B += w * 0.55;
       }
       const p = (j * W + i) * 4;
       img.data[p] = clamp(R * outside, 0, 255);
@@ -405,6 +438,7 @@ defs.append(
   blurFilter("glowRim", 5.5),
   blurFilter("rimWide", 20),
   blurFilter("lip", 2.2),
+  blurFilter("lipSoft", 3.4),
   blurFilter("halo", 6),
   blurFilter("ringOuter", 5),
   blurFilter("kiss", 2.4),
@@ -422,7 +456,7 @@ const haloClip = svgEl("clipPath", { id: "haloClip" });
 haloClip.append(svgEl("circle", { cx: CFG.cx, cy: CFG.cy, r: CFG.haloR }));
 const haloMask = svgEl("mask", { id: "haloMask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 1080, height: 1920 });
 const haloFade = svgEl("radialGradient", { id: "haloFade", gradientUnits: "userSpaceOnUse", cx: CFG.cx, cy: CFG.cy, r: 360 });
-[[0, "black"], [0.33, "black"], [0.42, "white"], [0.8, "white"], [1, "black"]].forEach(([o, c]) => haloFade.append(svgEl("stop", { offset: o, "stop-color": c })));
+[[0, "black"], [0.33, "black"], [0.42, "white"], [0.93, "white"], [0.975, "black"], [1, "black"]].forEach(([o, c]) => haloFade.append(svgEl("stop", { offset: o, "stop-color": c })));
 defs.append(haloFade);
 haloMask.append(svgEl("rect", { x: 0, y: 0, width: 1080, height: 1920, fill: "url(#haloFade)" }));
 defs.append(haloClip, haloMask);
@@ -478,7 +512,7 @@ for (let a = 76; a < 284; a += 2) {
     svgEl("path", {
       d: `M${ox1.toFixed(2)} ${oy1.toFixed(2)} A${CFG.r + CFG.ringOuterOffset} ${CFG.r + CFG.ringOuterOffset} 0 0 0 ${ox2.toFixed(2)} ${oy2.toFixed(2)}`,
       fill: "none",
-      stroke: "rgb(255,236,226)",
+      stroke: "rgb(255,228,214)",
       "stroke-width": CFG.ringOuterWidth,
       opacity: (CFG.ringOuterGain * fade).toFixed(3),
     }),
@@ -550,7 +584,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0]) {
   const radius = [
     CFG.filletIn * (1 + sk),
     CFG.filletOut * (1 + sk),
-    CFG.filletOut * (1 - sk),
+    CFG.filletOut * (1 - sk) * CFG.upperOutScale,
     CFG.filletIn * (1 - sk),
   ];
   const cen = [
@@ -610,7 +644,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0]) {
     const nb = B[next];
     const tIn = unit(ed.to, ed.c2);
     const tOut = unit(edges[next].from, edges[next].c1);
-    const kc = next === 0 || next === 3 ? CFG.cornerKIn : CFG.cornerK;
+    const kc = next === 0 || next === 3 ? CFG.cornerKIn : next === 2 ? CFG.cornerKUpperOut : CFG.cornerK;
     const lIn = Math.hypot(corner[0] - ed.to[0], corner[1] - ed.to[1]) * kc;
     const lOut = Math.hypot(corner[0] - nb[0], corner[1] - nb[1]) * kc;
     const k1 = [ed.to[0] + tIn[0] * lIn, ed.to[1] + tIn[1] * lIn];
@@ -627,7 +661,7 @@ const GLASS = [
   { th: 135, rgb: [255, 150, 128], a: 0.33, rim: 0.3, edge: 0.14 },
   { th: 157.5, rgb: [255, 185, 165], a: 0.35, rim: 0.5, edge: 0.25 },
   { th: 180, rgb: [252, 207, 195], a: 0.38, rim: 0.55, edge: 0.28 },
-  { th: 202.5, rgb: [255, 222, 212], a: 0.245, rim: 0.46, edge: 0.25 },
+  { th: 202.5, rgb: [255, 206, 198], a: 0.27, rim: 0.46, edge: 0.25 },
   { th: 225, rgb: [236, 176, 186], a: 0.13, rim: 0.34, edge: 0.22 },
   { th: 247.5, rgb: [236, 176, 186], a: 0.08, rim: 0.32, edge: 0.21 },
   { th: 270, rgb: [236, 176, 186], a: 0.11, rim: 0.3, edge: 0.20 },
@@ -679,7 +713,7 @@ const cells = STATES.map((state, i) => {
   [[0, 0], [0.5, 0], [1, 1]].forEach(([o, a]) => shadeGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(70,24,24)", "stop-opacity": a })));
   defs.append(shadeGrad);
   const coolGrad = svgEl("linearGradient", { id: `cellCool${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
-  [[0, 0], [0.12, 0.08], [0.42, 0.48], [0.65, 0.56], [1, 0.64]].forEach(([o, a]) => coolGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(200,224,244)", "stop-opacity": a })));
+  [[0, 0, "200,224,244"], [0.12, 0.08, "200,224,244"], [0.42, 0.48, "200,224,244"], [0.7, 0.56, "206,216,234"], [1, 0.64, "212,214,232"]].forEach(([o, a, c]) => coolGrad.append(svgEl("stop", { offset: o, "stop-color": `rgb(${c})`, "stop-opacity": a })));
   defs.append(coolGrad);
   const hubGrad = svgEl("linearGradient", { id: `cellHub${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
   [[0, 0.5], [0.45, 0.18], [1, 0]].forEach(([o, a]) => hubGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(255,232,224)", "stop-opacity": a })));
@@ -710,10 +744,19 @@ const cells = STATES.map((state, i) => {
   coreWrap.append(hub);
   const coolHub = svgEl("path", { fill: `url(#cellCoolHub${i})` });
   coreWrap.append(coolHub);
+  const sheenGrad = svgEl("linearGradient", { id: `cellSheen${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  CFG.sheenBands.forEach(([o, a, c]) => sheenGrad.append(svgEl("stop", { offset: o, "stop-color": c, "stop-opacity": a })));
+  defs.append(sheenGrad);
+  const sheen = svgEl("path", { fill: `url(#cellSheen${i})` });
+  coreWrap.append(sheen);
   const glowWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
+  const rimAx = svgEl("linearGradient", { id: `cellRimAx${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  const rimStops = [];
+  CFG.rimAxis.forEach(([o, a]) => rimStops.push(rimAx.appendChild(svgEl("stop", { offset: o, "stop-color": "rgb(250,237,242)", "stop-opacity": a }))));
+  defs.append(rimAx);
   const glow = svgEl("path", {
     fill: "none",
-    stroke: "rgb(255,232,230)",
+    stroke: `url(#cellRimAx${i})`,
     "stroke-width": 80,
     "stroke-linejoin": "round",
     filter: "url(#rimWide)",
@@ -741,7 +784,7 @@ const cells = STATES.map((state, i) => {
   mark.className = "mark";
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   marksEl.append(mark);
-  return { state, g, fill, glow, lip, kiss, kissGrad, halo, maskCell, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, coolHub, coolHubGrad };
+  return { state, g, fill, glow, rimAx, rimStops, lip, sheen, sheenGrad, kiss, kissGrad, halo, maskCell, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, coolHub, coolHubGrad };
 });
 
 /* ---------- Per-frame ---------- */
@@ -817,7 +860,7 @@ function render(current) {
     const th = 180 - rd * 45;
     const dOut = lerp(CFG.dOut, CFG.dOutActive, s);
     const gk = th > 180 ? 1 - s : 0;
-    const grow = [CFG.growLowerIn * gk, CFG.growLowerOut * gk];
+    const grow = [CFG.growLowerIn * gk, CFG.growLowerOut * gk + CFG.growActiveOut * s];
     const d = cellPath(th, dOut, lerp(CFG.bulgeOutFar, CFG.bulgeOutActive, s), grow);
     cell.clipPath.setAttribute("d", d);
     cell.fill.setAttribute("d", d);
@@ -839,7 +882,16 @@ function render(current) {
     cell.glow.setAttribute("opacity", (lerp(rimFar, CFG.rimWide, s) * melt).toFixed(3));
     cell.glow.setAttribute("stroke-width", (2 * lerp(CFG.rimReachFar, CFG.rimReach, s)).toFixed(1));
     const lipFar = th > 180 ? CFG.lipLower : CFG.lipFar;
-    cell.lip.setAttribute("stroke", th > 180 && s < 0.5 ? "rgb(238,247,255)" : "rgb(255,238,232)");
+    const lowerLip = th > 180 && s < 0.5;
+    cell.lip.setAttribute("stroke", lowerLip ? "rgb(238,247,255)" : "rgb(252,242,246)");
+    cell.lip.setAttribute("filter", lowerLip ? "url(#lipSoft)" : "url(#lip)");
+    cell.lip.setAttribute("stroke-width", lowerLip ? "10" : "14");
+    cell.rimStops.forEach((st, k) => st.setAttribute("stop-opacity", lerp(CFG.rimAxisUpper[k][1], CFG.rimAxis[k][1], th > 180 ? 1 : s).toFixed(3)));
+    const ua = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
+    cell.rimAx.setAttribute("x1", (CFG.cx + ua[0] * CFG.dIn).toFixed(1));
+    cell.rimAx.setAttribute("y1", (CFG.cy + ua[1] * CFG.dIn).toFixed(1));
+    cell.rimAx.setAttribute("x2", (CFG.cx + ua[0] * (dOut + 4)).toFixed(1));
+    cell.rimAx.setAttribute("y2", (CFG.cy + ua[1] * (dOut + 4)).toFixed(1));
     cell.lip.setAttribute("opacity", (lerp(lipFar, CFG.lipActive, s) * melt).toFixed(3));
     cell.edge.setAttribute("opacity", (gl.edge * (th > 180 ? 0.95 : 0.55) * melt).toFixed(3));
 
@@ -877,6 +929,12 @@ function render(current) {
     cell.cool.setAttribute("opacity", (CFG.coolGain * coolK).toFixed(3));
 
     hubLight(cell, u, d, s);
+    cell.sheenGrad.setAttribute("x1", (mx0 - vv[0] * half).toFixed(1));
+    cell.sheenGrad.setAttribute("y1", (my0 - vv[1] * half).toFixed(1));
+    cell.sheenGrad.setAttribute("x2", (mx0 + vv[0] * half).toFixed(1));
+    cell.sheenGrad.setAttribute("y2", (my0 + vv[1] * half).toFixed(1));
+    cell.sheen.setAttribute("d", d);
+    cell.sheen.setAttribute("opacity", (CFG.sheenGain * s).toFixed(3));
     cell.coolHubGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
     cell.coolHubGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
     cell.coolHubGrad.setAttribute("x2", (CFG.cx + u[0] * 250).toFixed(1));
