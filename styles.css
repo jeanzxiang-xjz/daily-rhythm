@@ -104,6 +104,7 @@ body {
   inset: 0;
   width: 1080px;
   height: 1920px;
+  transform-origin: 0 0;
   pointer-events: none;
   overflow: visible;
 }
@@ -435,7 +436,12 @@ body:not(.is-frozen) .dial,
 body:not(.is-frozen) .marks { transition: opacity 0.9s ease, filter 0.9s ease; }
 
 body:not(.is-frozen)[data-mode="intro"] .dial,
-body:not(.is-frozen)[data-mode="intro"] .marks { opacity: 0.4; filter: blur(7px); }
+body:not(.is-frozen)[data-mode="intro"] .marks { opacity: 0.4; }
+
+/* Dial is rasterized at the on-screen size, then scaled back up. The intro
+   blur is in that smaller box, so multiply by --s to keep the same screen radius. */
+body:not(.is-frozen)[data-mode="intro"] .dial { filter: blur(calc(7px * var(--s, 1))); }
+body:not(.is-frozen)[data-mode="intro"] .marks { filter: blur(7px); }
 
 body:not(.is-frozen) .hud { transition: opacity 0.6s ease; }
 body:not(.is-frozen)[data-mode="intro"] .hud { opacity: 0; }
