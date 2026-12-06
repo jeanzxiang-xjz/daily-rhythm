@@ -6,12 +6,12 @@ const CFG = {
   cx: 1143,
   cy: 1016,
   r: 618,
-  petalOut: 604,
-  petalIn: 278,
-  halfOuter: 18.4,
-  halfInner: 16.5,
-  petalShift: -0.22,
-  labelR: 640,
+  petalOut: 613,
+  petalIn: 228,
+  halfOuter: 22.15,
+  halfInner: 18.8,
+  petalShift: -0.15,
+  labelR: 644,
   tickMajor: 15,
   tickMinor: 7,
   hoursPerSecond: 1 / 1.85,
@@ -29,14 +29,14 @@ const STATES = [
 ];
 
 const ICONS = {
-  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
-  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
-  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
-  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
-  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(38 12 12)"><rect x="9.15" y="3.1" width="5.7" height="17.8" rx="2.85"/><path d="M9.15 8.15h5.7"/></g></svg>`,
-  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.05"/><path d="M7.1 12.2c1.45 1.9 3.05 2.75 4.9 2.75s3.45-.85 4.9-2.75"/><path d="M5.3 16.7c1.9 1.45 4.15 2.05 6.7 2.05s4.8-.6 6.7-2.05"/></svg>`,
-  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
-  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
+  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
+  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
+  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
+  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
+  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(38 12 12)"><rect x="9.15" y="3.1" width="5.7" height="17.8" rx="2.85"/><path d="M9.15 8.15h5.7"/></g></svg>`,
+  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.05"/><path d="M7.1 12.2c1.45 1.9 3.05 2.75 4.9 2.75s3.45-.85 4.9-2.75"/><path d="M5.3 16.7c1.9 1.45 4.15 2.05 6.7 2.05s4.8-.6 6.7-2.05"/></svg>`,
+  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
+  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
 };
 
 const params = new URLSearchParams(location.search);
@@ -111,9 +111,9 @@ function petalPoints(midDeg) {
   const rIn = CFG.petalIn;
   const halfO = CFG.halfOuter;
   const halfI = CFG.halfInner;
-  const fillet = 54;
+  const fillet = 64;
   const deltaO = (fillet / rOut) * (180 / Math.PI);
-  const deltaI = (fillet / rIn) * (180 / Math.PI) * 0.72;
+  const deltaI = (fillet / rIn) * (180 / Math.PI) * 0.9;
   const pts = [];
   const arcN = 14;
   const cornerN = 7;
@@ -140,7 +140,7 @@ function petalPoints(midDeg) {
 
   const sideOutR = polar(midDeg + halfO, rOut);
   const sideInR = polar(midDeg + halfI, rIn);
-  const bowR = polar(midDeg + (halfO + halfI) / 2 + 1.15, (rOut + rIn) / 2 + 10);
+  const bowR = polar(midDeg + (halfO + halfI) / 2 + 0.35, (rOut + rIn) / 2);
   pushQuad(pts[pts.length - 1], sideOutR, bowR, cornerN);
   pts.push(bowR);
   pushQuad(bowR, sideInR, polar(i1, rIn), cornerN);
@@ -149,7 +149,7 @@ function petalPoints(midDeg) {
 
   const sideOutL = polar(midDeg - halfO, rOut);
   const sideInL = polar(midDeg - halfI, rIn);
-  const bowL = polar(midDeg - (halfO + halfI) / 2 - 1.15, (rOut + rIn) / 2 + 10);
+  const bowL = polar(midDeg - (halfO + halfI) / 2 - 0.35, (rOut + rIn) / 2);
   pushQuad(pts[pts.length - 1], sideInL, bowL, cornerN);
   pts.push(bowL);
   pushQuad(bowL, sideOutL, polar(o0, rOut), cornerN);
@@ -165,8 +165,8 @@ function glassPaint(deg, s, bloomXY) {
   const pull = 0.04 + s * 0.2;
   const peachLift = [255, 178, 158];
   rgb = rgb.map((c, i) => c + (255 - c) * pull + (peachLift[i] - c) * s * 0.45);
-  const alpha = 0.62 + s * 0.16;
-  const hi = 0.14 + s * 0.2;
+  const alpha = 0.4 + s * 0.26;
+  const hi = 0.1 + s * 0.16;
   const body = rgb.map((c) => Math.max(0, Math.min(255, Math.round(c))));
   const peach = (0.12 + s * 0.5).toFixed(3);
   const [bx, by] = bloomXY;
@@ -191,8 +191,8 @@ function svgEl(name, attrs) {
 const ringSoft = svgEl("circle", {
   fill: "none",
   stroke: "white",
-  "stroke-width": "8",
-  opacity: "0.13",
+  "stroke-width": "14",
+  opacity: "0.22",
 });
 const ring = svgEl("circle", {
   fill: "none",
@@ -204,9 +204,11 @@ const tickLayer = svgEl("g", {});
 const labelLayer = svgEl("g", {});
 const edgeLayer = svgEl("g", {});
 const glow = svgEl("filter", { id: "rim", x: "-40%", y: "-40%", width: "180%", height: "180%" });
-glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.7" }));
+glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.35" }));
+const seamBlur = svgEl("filter", { id: "seam", x: "-80%", y: "-80%", width: "260%", height: "260%" });
+seamBlur.append(svgEl("feGaussianBlur", { stdDeviation: "3.2" }));
 const defs = svgEl("defs", {});
-defs.append(glow);
+defs.append(glow, seamBlur);
 dial.append(defs, edgeLayer, ringSoft, ring, tickLayer, labelLayer);
 
 const tickEls = [];
@@ -225,8 +227,8 @@ for (let h = 0; h < 24; h++) {
   const el = svgEl("text", {
     fill: "white",
     "font-family": "Outfit, sans-serif",
-    "font-size": "16.5",
-    "font-weight": "450",
+    "font-size": "19",
+    "font-weight": "500",
     "text-anchor": "middle",
     "dominant-baseline": "middle",
   });
@@ -234,6 +236,17 @@ for (let h = 0; h < 24; h++) {
   labelLayer.append(el);
   labelEls.push(el);
 }
+const seamEls = STATES.map(() => {
+  const el = svgEl("polygon", {
+    fill: "none",
+    stroke: "white",
+    "stroke-linejoin": "round",
+    "stroke-linecap": "round",
+    filter: "url(#seam)",
+  });
+  edgeLayer.append(el);
+  return el;
+});
 const edgeEls = STATES.map(() => {
   const el = svgEl("polygon", {
     fill: "none",
@@ -245,6 +258,8 @@ const edgeEls = STATES.map(() => {
   return el;
 });
 
+const spillsEl = document.getElementById("spills");
+const veil = document.getElementById("veil");
 const petalEls = STATES.map((state) => {
   const petal = document.createElement("div");
   petal.className = "petal";
@@ -253,7 +268,10 @@ const petalEls = STATES.map((state) => {
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   petal.append(mark);
   petalsEl.append(petal);
-  return { state, petal, mark };
+  const spill = document.createElement("div");
+  spill.className = "spill";
+  spillsEl.append(spill);
+  return { state, petal, mark, spill };
 });
 
 function placeCallout() {
@@ -262,10 +280,15 @@ function placeCallout() {
   callout.style.top = `${CFG.cy}px`;
   callout.style.width = `${left - 2}px`;
   callout.style.transform = "translateY(calc(-50% - 22px))";
-  bloom.style.left = `${left + 150}px`;
+  bloom.style.left = `${left + 70}px`;
   bloom.style.top = `${CFG.cy}px`;
-  bloomHot.style.left = `${left + 130}px`;
-  bloomHot.style.top = `${CFG.cy - 8}px`;
+  bloomHot.style.left = `${left + 120}px`;
+  bloomHot.style.top = `${CFG.cy - 6}px`;
+  const veilR = CFG.r - 8;
+  veil.style.left = `${CFG.cx - veilR}px`;
+  veil.style.top = `${CFG.cy - veilR}px`;
+  veil.style.width = `${veilR * 2}px`;
+  veil.style.height = `${veilR * 2}px`;
   ring.setAttribute("cx", CFG.cx);
   ring.setAttribute("cy", CFG.cy);
   ring.setAttribute("r", CFG.r);
@@ -278,7 +301,8 @@ placeCallout();
 function dialOpacity(delta) {
   const d = angDist(delta, 0);
   if (d < 0.42) return 0;
-  return Math.max(0, 0.74 * Math.exp(-(d * d) / 18));
+  if (d < 2.4) return 0.94 - d * 0.06;
+  return Math.max(0, 0.62 * Math.exp(-((d - 1.2) * (d - 1.2)) / 12));
 }
 function tickOpacity(delta, major) {
   const d = angDist(delta, 0);
@@ -392,17 +416,36 @@ function render(current) {
     entry.petal.style.backdropFilter = `blur(${blur.toFixed(1)}px) saturate(${(1.15 + s * 0.45).toFixed(2)})`;
     entry.petal.style.webkitBackdropFilter = entry.petal.style.backdropFilter;
 
-    const labelR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.5;
+    const labelR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.58;
     const [lx, ly] = polar(deg, labelR);
     entry.mark.style.left = `${lx}px`;
     entry.mark.style.top = `${ly}px`;
-    entry.mark.style.opacity = (0.28 + s * 0.72).toFixed(3);
-    entry.mark.style.filter = s > 0.55 ? "drop-shadow(0 0 10px rgba(255,255,255,0.35))" : "none";
+    entry.mark.style.opacity = (0.55 + s * 0.45).toFixed(3);
 
+    const north = Math.sin((deg * Math.PI) / 180);
+    const spillSize = 220 + s * 460;
+    entry.spill.style.left = `${lx}px`;
+    entry.spill.style.top = `${ly}px`;
+    entry.spill.style.width = `${spillSize}px`;
+    entry.spill.style.height = `${spillSize * 0.9}px`;
+    entry.spill.style.opacity = (0.22 + s * 0.78).toFixed(3);
+    const glow = s > 0.55
+      ? "255, 176, 150"
+      : north > 0.05
+        ? "255, 146, 124"
+        : "176, 210, 226";
+    entry.spill.style.background = `radial-gradient(circle, rgba(${glow},0.72) 0%, rgba(${glow},0.22) 46%, transparent 72%)`;
+    entry.spill.classList.toggle("hot", s > 0.72);
+
+    const pointStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const seam = seamEls[index];
+    seam.setAttribute("points", pointStr);
+    seam.setAttribute("stroke-width", s > 0.55 ? "14" : "9");
+    seam.setAttribute("opacity", (0.18 + s * 0.28).toFixed(3));
     const edge = edgeEls[index];
-    edge.setAttribute("points", pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
-    edge.setAttribute("stroke-width", s > 0.55 ? "1.35" : "1.05");
-    edge.setAttribute("opacity", (0.32 + s * 0.4).toFixed(3));
+    edge.setAttribute("points", pointStr);
+    edge.setAttribute("stroke-width", s > 0.55 ? "0.85" : "0.6");
+    edge.setAttribute("opacity", (0.62 + s * 0.34).toFixed(3));
     edge.setAttribute("filter", "url(#rim)");
   });
 }

@@ -49,8 +49,10 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-- The cells are blunt shields now, with a broad outer edge and a rounded inner cap. They are still a little smaller than the source, so the gaps between them read wider, and the outer edge sits a few pixels off the ring.
-- The active cell is a soft peach frost with the bloom inside the glass. The original edge light is thinner and the color bleeds between neighbors more.
-- Mist and dusty rose sit in the same places. The falloff is a bit cleaner than the source fog.
-- Dial labels follow the arc and fade with distance. They are still slightly lighter and less steep near the callout than the stills.
-- Sleep (00–03) is the one name that never faces the camera in the clip.
+The shields now sit against the tick ring and the peach frost spills out of the active cell into its neighbors. What is still short of the stills:
+
+- The seams are thin and lit, but a little wider than the source hairline, especially toward the inner caps.
+- The photographed glass has a finer self-lit edge and more color swimming between cells. This pass is closer, and the blocks are still a bit more separate.
+- The left side carries peach light and milky blue fog. The source fog is thicker and less even.
+- Nearby dial labels are larger and tighter to the ring. Far labels still drop off a little faster than the stills.
+- Sleep (00–03) never faces the camera in the clip. The name is inferred.
