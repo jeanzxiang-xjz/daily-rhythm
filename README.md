@@ -49,7 +49,8 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-- The glass cells are softer rounded wedges. In the original they are fatter, with a broader outer edge that hugs the ring and a blunter inner end.
-- The frost is painted translucency plus a backdrop blur. The original’s inner highlight and edge light are finer, and the peach bloom sits more inside the active cell.
-- The upper-right warmth and lower-left mist are close in direction, not a pixel match. They shift slowly as the hour changes.
-- Dial labels track the arc and fade with distance. Their exact weight and rotation still drift a little from the stills.
+- The cells are blunt shields now, with a broad outer edge and a rounded inner cap. They are still a little smaller than the source, so the gaps between them read wider, and the outer edge sits a few pixels off the ring.
+- The active cell is a soft peach frost with the bloom inside the glass. The original edge light is thinner and the color bleeds between neighbors more.
+- Mist and dusty rose sit in the same places. The falloff is a bit cleaner than the source fog.
+- Dial labels follow the arc and fade with distance. They are still slightly lighter and less steep near the callout than the stills.
+- Sleep (00–03) is the one name that never faces the camera in the clip.

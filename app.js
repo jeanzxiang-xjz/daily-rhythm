@@ -6,12 +6,12 @@ const CFG = {
   cx: 1143,
   cy: 1016,
   r: 618,
-  petalOut: 596,
-  petalIn: 168,
-  halfOuter: 21.8,
-  halfInner: 16.2,
-  petalShift: -0.28,
-  labelR: 646,
+  petalOut: 604,
+  petalIn: 278,
+  halfOuter: 18.4,
+  halfInner: 16.5,
+  petalShift: -0.22,
+  labelR: 640,
   tickMajor: 15,
   tickMinor: 7,
   hoursPerSecond: 1 / 1.85,
@@ -103,42 +103,75 @@ function rangeText(state) {
   return `${pad(state.start)}-${pad(state.end % 24)}`;
 }
 
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+/** Fatter shield: broad outer arc against the ring, blunt inner cap. */
 function petalPoints(midDeg) {
-  const n = 96;
-  const exp = 2.55;
+  const rOut = CFG.petalOut;
+  const rIn = CFG.petalIn;
+  const halfO = CFG.halfOuter;
+  const halfI = CFG.halfInner;
+  const fillet = 54;
+  const deltaO = (fillet / rOut) * (180 / Math.PI);
+  const deltaI = (fillet / rIn) * (180 / Math.PI) * 0.72;
   const pts = [];
-  const mid = (midDeg * Math.PI) / 180;
-  for (let i = 0; i < n; i++) {
-    const t = (i / n) * Math.PI * 2;
-    const ct = Math.cos(t);
-    const st = Math.sin(t);
-    const x = Math.sign(ct) * Math.pow(Math.abs(ct), 2 / exp);
-    const y = Math.sign(st) * Math.pow(Math.abs(st), 2 / exp);
-    const u = (x + 1) / 2;
-    const rad = CFG.petalIn + u * (CFG.petalOut - CFG.petalIn);
-    const bulge = Math.sin(u * Math.PI) * 1.15;
-    const half = CFG.halfInner + u * (CFG.halfOuter - CFG.halfInner) + bulge;
-    const deg = ((mid + y * ((half * Math.PI) / 180)) * 180) / Math.PI;
-    pts.push(polar(deg, rad));
+  const arcN = 14;
+  const cornerN = 7;
+
+  function pushArc(a0, a1, radius, n) {
+    for (let i = 0; i <= n; i++) pts.push(polar(a0 + (a1 - a0) * (i / n), radius));
   }
+  function pushQuad(p0, c, p2, n) {
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1);
+      const u = 1 - t;
+      pts.push([
+        u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0],
+        u * u * p0[1] + 2 * u * t * c[1] + t * t * p2[1],
+      ]);
+    }
+  }
+
+  const o0 = midDeg - halfO + deltaO;
+  const o1 = midDeg + halfO - deltaO;
+  const i0 = midDeg - halfI + deltaI;
+  const i1 = midDeg + halfI - deltaI;
+  pushArc(o0, o1, rOut, arcN);
+
+  const sideOutR = polar(midDeg + halfO, rOut);
+  const sideInR = polar(midDeg + halfI, rIn);
+  const bowR = polar(midDeg + (halfO + halfI) / 2 + 1.15, (rOut + rIn) / 2 + 10);
+  pushQuad(pts[pts.length - 1], sideOutR, bowR, cornerN);
+  pts.push(bowR);
+  pushQuad(bowR, sideInR, polar(i1, rIn), cornerN);
+
+  pushArc(i1, i0, rIn, arcN);
+
+  const sideOutL = polar(midDeg - halfO, rOut);
+  const sideInL = polar(midDeg - halfI, rIn);
+  const bowL = polar(midDeg - (halfO + halfI) / 2 - 1.15, (rOut + rIn) / 2 + 10);
+  pushQuad(pts[pts.length - 1], sideInL, bowL, cornerN);
+  pts.push(bowL);
+  pushQuad(bowL, sideOutL, polar(o0, rOut), cornerN);
   return pts;
 }
 
-function glassPaint(deg, s) {
+function glassPaint(deg, s, bloomXY) {
   const north = Math.sin((deg * Math.PI) / 180);
-  const warm = [232, 118, 102];
-  const cool = [168, 206, 226];
-  const t = Math.max(0, Math.min(1, north * 0.62 + 0.34));
+  const warm = [214, 104, 90];
+  const cool = [168, 204, 222];
+  const t = Math.max(0, Math.min(1, north * 0.58 + 0.38));
   let rgb = warm.map((c, i) => c * t + cool[i] * (1 - t));
-  const pull = s > 0.62 ? 0.62 + (s - 0.62) * 0.95 : 0.06 + s * 0.22;
-  rgb = rgb.map((c) => c + (255 - c) * pull);
-  const alpha = 0.5 + s * 0.42;
-  const hi = 0.34 + s * 0.58;
-  const body = rgb.map((c) => Math.round(c));
-  return `linear-gradient(208deg,
-    rgba(255,255,255,${hi.toFixed(3)}) 0%,
-    rgba(${body.join(",")},${alpha.toFixed(3)}) 34%,
-    rgba(${body.map((c) => Math.round(c * 0.94)).join(",")},${(alpha * 0.92).toFixed(3)}) 100%)`;
+  const pull = 0.04 + s * 0.2;
+  const peachLift = [255, 178, 158];
+  rgb = rgb.map((c, i) => c + (255 - c) * pull + (peachLift[i] - c) * s * 0.45);
+  const alpha = 0.62 + s * 0.16;
+  const hi = 0.14 + s * 0.2;
+  const body = rgb.map((c) => Math.max(0, Math.min(255, Math.round(c))));
+  const peach = (0.12 + s * 0.5).toFixed(3);
+  const [bx, by] = bloomXY;
+  return `radial-gradient(240px 200px at ${bx.toFixed(0)}px ${by.toFixed(0)}px, rgba(255,196,174,${peach}) 0%, rgba(255,186,164,${(s * 0.22).toFixed(3)}) 42%, transparent 72%),
+    linear-gradient(206deg, rgba(255,255,255,${hi.toFixed(3)}) 0%, rgba(${body.join(",")},${alpha.toFixed(3)}) 38%, rgba(${body.map((c) => Math.round(c * 0.9)).join(",")},${(alpha * 0.88).toFixed(3)}) 100%)`;
 }
 
 function strengthFor(mid, current) {
@@ -171,7 +204,7 @@ const tickLayer = svgEl("g", {});
 const labelLayer = svgEl("g", {});
 const edgeLayer = svgEl("g", {});
 const glow = svgEl("filter", { id: "rim", x: "-40%", y: "-40%", width: "180%", height: "180%" });
-glow.append(svgEl("feGaussianBlur", { stdDeviation: "2.4" }));
+glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.7" }));
 const defs = svgEl("defs", {});
 defs.append(glow);
 dial.append(defs, edgeLayer, ringSoft, ring, tickLayer, labelLayer);
@@ -192,8 +225,8 @@ for (let h = 0; h < 24; h++) {
   const el = svgEl("text", {
     fill: "white",
     "font-family": "Outfit, sans-serif",
-    "font-size": "18",
-    "font-weight": "400",
+    "font-size": "16.5",
+    "font-weight": "450",
     "text-anchor": "middle",
     "dominant-baseline": "middle",
   });
@@ -229,10 +262,10 @@ function placeCallout() {
   callout.style.top = `${CFG.cy}px`;
   callout.style.width = `${left - 2}px`;
   callout.style.transform = "translateY(calc(-50% - 22px))";
-  bloom.style.left = `${left + 92}px`;
-  bloom.style.top = `${CFG.cy + 6}px`;
-  bloomHot.style.left = `${left + 54}px`;
-  bloomHot.style.top = `${CFG.cy}px`;
+  bloom.style.left = `${left + 150}px`;
+  bloom.style.top = `${CFG.cy}px`;
+  bloomHot.style.left = `${left + 130}px`;
+  bloomHot.style.top = `${CFG.cy - 8}px`;
   ring.setAttribute("cx", CFG.cx);
   ring.setAttribute("cy", CFG.cy);
   ring.setAttribute("r", CFG.r);
@@ -244,20 +277,23 @@ placeCallout();
 
 function dialOpacity(delta) {
   const d = angDist(delta, 0);
-  if (d < 0.38) return 0;
-  const x = Math.min(d / 7.2, 1);
-  return Math.max(0, 0.86 * (1 - x) ** 1.15);
+  if (d < 0.42) return 0;
+  return Math.max(0, 0.74 * Math.exp(-(d * d) / 18));
 }
 function tickOpacity(delta, major) {
   const d = angDist(delta, 0);
-  const x = Math.min(d / 8.5, 1);
-  const base = major ? 0.9 : 0.55;
-  return base * (1 - x * 0.78);
+  const x = Math.min(d / 7.4, 1);
+  const base = major ? 0.78 : 0.42;
+  return base * (1 - x * 0.82);
 }
 function labelRot(screen) {
   let rot = 90 - screen;
   const a = (screen * Math.PI) / 180;
-  if (-Math.sin(a) > 0.08) rot += 180;
+  if (-Math.sin(a) > 0.04) rot += 180;
+  while (rot > 180) rot -= 360;
+  while (rot < -180) rot += 360;
+  const mag = Math.abs(rot);
+  if (mag > 46) rot = Math.sign(rot) * (46 + (mag - 46) * 0.62);
   return rot;
 }
 
@@ -270,7 +306,6 @@ const PALETTES = [
   { h: 22, mist: "rgba(100,140,184,0.3)", warm: "rgba(80,36,44,0.5)", top: "#201820", mid: "#38344a", low: "#14304c" },
 ];
 
-function lerp(a, b, t) { return a + (b - a) * t; }
 function mixHex(a, b, t) {
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
   const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
@@ -307,11 +342,11 @@ function render(current) {
 
   const pal = paletteAt(current);
   sky.style.background = `
-    linear-gradient(180deg, transparent 68%, rgba(10,28,48,0.42) 100%),
-    linear-gradient(90deg, #3e6182 0%, rgba(62,97,130,0.45) 28%, transparent 54%),
-    radial-gradient(68% 46% at 32% 76%, ${pal.mist}, transparent 64%),
-    radial-gradient(90% 62% at 100% -4%, ${pal.warm}, transparent 54%),
-    linear-gradient(198deg, ${pal.top} 0%, ${pal.mid} 46%, ${pal.low} 100%)`;
+    linear-gradient(180deg, transparent 72%, rgba(8,24,42,0.38) 100%),
+    linear-gradient(90deg, #375673 0%, rgba(55,86,115,0.35) 30%, transparent 56%),
+    radial-gradient(62% 42% at 30% 78%, ${pal.mist}, transparent 66%),
+    radial-gradient(78% 56% at 102% -2%, ${pal.warm}, transparent 52%),
+    linear-gradient(200deg, ${pal.top} 0%, ${pal.mid} 40%, ${pal.low} 100%)`;
 
   for (let i = 0; i < 96; i++) {
     const h = i / 4;
@@ -350,12 +385,14 @@ function render(current) {
     const poly = pts.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",");
     entry.petal.style.clipPath = `polygon(${poly})`;
     entry.petal.style.zIndex = String(draw + 1);
-    entry.petal.style.background = glassPaint(deg, s);
+    const bloomR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.72;
+    const bloomAt = polar(deg, bloomR);
+    entry.petal.style.background = glassPaint(deg, s, bloomAt);
     const blur = 14 + s * 10;
     entry.petal.style.backdropFilter = `blur(${blur.toFixed(1)}px) saturate(${(1.15 + s * 0.45).toFixed(2)})`;
     entry.petal.style.webkitBackdropFilter = entry.petal.style.backdropFilter;
 
-    const labelR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.62;
+    const labelR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.5;
     const [lx, ly] = polar(deg, labelR);
     entry.mark.style.left = `${lx}px`;
     entry.mark.style.top = `${ly}px`;
@@ -364,8 +401,8 @@ function render(current) {
 
     const edge = edgeEls[index];
     edge.setAttribute("points", pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
-    edge.setAttribute("stroke-width", s > 0.55 ? "2.4" : "1.7");
-    edge.setAttribute("opacity", (0.5 + s * 0.45).toFixed(3));
+    edge.setAttribute("stroke-width", s > 0.55 ? "1.35" : "1.05");
+    edge.setAttribute("opacity", (0.32 + s * 0.4).toFixed(3));
     edge.setAttribute("filter", "url(#rim)");
   });
 }
