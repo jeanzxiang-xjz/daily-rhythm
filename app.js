@@ -122,25 +122,6 @@ function fit() {
   const raw = Math.min(frame.clientWidth / 1080, frame.clientHeight / 1920);
   viewScale = raw > 0 ? raw : 1;
   stage.style.transform = `translate(-50%, -50%) scale(${viewScale})`;
-  stage.style.setProperty("--s", viewScale.toFixed(6));
-  const dial = document.getElementById("dial");
-  // feGaussianBlur rasterizes at the SVG's CSS size, before the stage scale.
-  // On a phone that size is the screen, then we scale the bitmap back up.
-  // At 1:1 (freeze frames) the inline overrides stay empty, so the dial is
-  // the original 1080×1920 box.
-  if (viewScale > 0.999) {
-    dial.style.left = dial.style.top = dial.style.right = dial.style.bottom = "";
-    dial.style.width = dial.style.height = "";
-    dial.style.transform = "";
-  } else {
-    dial.style.left = "0px";
-    dial.style.top = "0px";
-    dial.style.right = "auto";
-    dial.style.bottom = "auto";
-    dial.style.width = `${1080 * viewScale}px`;
-    dial.style.height = `${1920 * viewScale}px`;
-    dial.style.transform = `scale(${1 / viewScale})`;
-  }
 }
 window.addEventListener("resize", fit);
 fit();
@@ -473,23 +454,6 @@ function svgEl(name, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) setAttr(el, k, String(v));
   return el;
 }
-/* Motion draws the glass with CSS blurs (GPU) instead of feGaussianBlur.
-   Settled frames put the SVG filters back so the still matches the recode. */
-function cssBlur(el, stdUser) {
-  const css = `blur(${(stdUser * viewScale).toFixed(2)}px)`;
-  if (el.__css !== css) {
-    el.__css = css;
-    el.style.filter = css;
-  }
-  setAttr(el, "filter", "none");
-}
-function svgBlur(el, url) {
-  if (el.__css) {
-    el.__css = "";
-    el.style.filter = "";
-  }
-  setAttr(el, "filter", url);
-}
 function blurFilter(id, std) {
   const f = svgEl("filter", { id, x: "-30%", y: "-30%", width: "160%", height: "160%" });
   f.append(svgEl("feGaussianBlur", { stdDeviation: String(std) }));
@@ -638,7 +602,7 @@ const SIDE = (CFG.sideDeg * Math.PI) / 180;
 const TAN_HALF = Math.tan(SIDE);
 const COS_HALF = Math.cos(SIDE);
 
-function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
+function cellBeziers(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
   const th = (thetaDeg * Math.PI) / 180;
   const ux = Math.cos(th);
   const uy = -Math.sin(th);
@@ -675,8 +639,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     A.push([c[0] + (toPrev[0] / lp) * f, c[1] + (toPrev[1] / lp) * f]);
     B.push([c[0] + (toNext[0] / ln) * f, c[1] + (toNext[1] / ln) * f]);
   }
-  const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-    const sq = CFG.bulgeSkew;
+  const sq = CFG.bulgeSkew;
   const bulge = [
     [CFG.bulgeSide * (1 - sq), CFG.bulgeSide * (1 - sq)],
     [bulgeOut * (1 + sq), bulgeOut * (1 - sq)],
@@ -706,7 +669,7 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
     return [(p[0] - q[0]) / l, (p[1] - q[1]) / l];
   };
-  let d = `M${fmt(B[0])}`;
+  const segs = [];
   for (let e = 0; e < 4; e++) {
     const ed = edges[e];
     const next = (e + 1) % 4;
@@ -719,7 +682,19 @@ function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM 
     const lOut = Math.hypot(corner[0] - nb[0], corner[1] - nb[1]) * kc;
     const k1 = [ed.to[0] + tIn[0] * lIn, ed.to[1] + tIn[1] * lIn];
     const k2 = [nb[0] + tOut[0] * lOut, nb[1] + tOut[1] * lOut];
-    d += ` C${fmt(ed.c1)} ${fmt(ed.c2)} ${fmt(ed.to)} C${fmt(k1)} ${fmt(k2)} ${fmt(nb)}`;
+    segs.push([ed.from, ed.c1, ed.c2, ed.to]);
+    segs.push([ed.to, k1, k2, nb]);
+  }
+  return segs;
+}
+
+function cellPath(thetaDeg, dOut, bulgeOut = CFG.bulgeOut, grow = [0, 0], growM = [0, 0], rs = [1, 1, 1, 1]) {
+  const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  const segs = cellBeziers(thetaDeg, dOut, bulgeOut, grow, growM, rs);
+  let d = `M${fmt(segs[0][0])}`;
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    d += ` C${fmt(s[1])} ${fmt(s[2])} ${fmt(s[3])}`;
   }
   return `${d}Z`;
 }
@@ -904,22 +879,129 @@ function kfAt(cur) {
   return j - 1 + smooth((t - 3 * j + 0.5) / 1);
 }
 
+let dialGL = null;
+let bgBaked = null;
+const wantGL = (!frozen || params.get("renderer") === "gl") && params.get("renderer") !== "svg" && typeof window.createDialGL === "function";
+if (wantGL) {
+  const glCanvas = document.createElement("canvas");
+  glCanvas.className = "dial";
+  glCanvas.id = "dialCanvas";
+  glCanvas.setAttribute("aria-hidden", "true");
+  dialGL = window.createDialGL(glCanvas, {
+    CFG,
+    GLASS,
+    RING_FADE,
+    TICK,
+    TAN_HALF,
+    COS_HALF,
+    glassAt,
+    ringAlpha,
+    hourDelta,
+    ringDelta,
+    polar,
+    smooth,
+    lerp,
+    clamp,
+    kfAt,
+    labelAlpha,
+    tickFade,
+    pad,
+    cellBeziers,
+  });
+  if (dialGL) {
+    document.body.classList.add("is-gl");
+    const bgSources = {
+      sky: skyCanvas,
+      fog: document.getElementById("fog"),
+      shaft: document.getElementById("shaft"),
+      edges: document.getElementById("edges"),
+      tone: document.getElementById("tone"),
+    };
+    const grainEl = stage.querySelector(".grain");
+    bgBaked = document.createElement("canvas");
+    bgBaked.className = "bg-baked";
+    bgBaked.id = "bgBaked";
+    bgBaked.setAttribute("aria-hidden", "true");
+    grainEl.insertAdjacentElement("afterend", bgBaked);
+    dial.insertAdjacentElement("afterend", glCanvas);
+    dial.style.display = "none";
+    for (const el of [bgSources.sky, bgSources.fog, bgSources.shaft, bgSources.edges, bgSources.tone, grainEl]) {
+      el.style.display = "none";
+    }
+
+    const grainImg = new Image();
+    const bakeBg = () => {
+      dialGL.bakeBackground(bgBaked, bgSources, grainImg);
+      renderedHour = NaN;
+      if (Number.isFinite(hour)) render(hour);
+    };
+    dialGL.bakeBackground(bgBaked, bgSources, null);
+    grainImg.onload = bakeBg;
+    grainImg.src = "grain.png";
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        dialGL.rebuildLabelAtlas();
+        renderedHour = NaN;
+        render(hour);
+      });
+    }
+    glCanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    glCanvas.addEventListener("webglcontextrestored", () => {
+      renderedHour = NaN;
+      dialGL.invalidateGlass();
+      dialGL.rebuildLabelAtlas();
+      bakeBg();
+    });
+  }
+}
+
 let renderedHour = NaN;
-let renderedMotion = false;
-function render(current, motion = false) {
-  motion = !!motion && !frozen;
-  if (current === renderedHour && motion === renderedMotion) return;
+let renderedShown = -1;
+let renderedMarksKf = NaN;
+function render(current) {
+  if (current === renderedHour) return;
   renderedHour = current;
-  renderedMotion = motion;
   const cur = wrapHour(current);
   const shown = Math.floor(cur + 0.5) % 24;
-  const state = stateAt(shown);
-  sub.textContent = `${pad(shown)}:00 · ${state.name} · ${rangeText(state)}`;
+  if (shown !== renderedShown) {
+    renderedShown = shown;
+    const state = stateAt(shown);
+    sub.textContent = `${pad(shown)}:00 · ${state.name} · ${rangeText(state)}`;
+  }
 
-  // tickSoft blurs the whole 1080×1920 stage. Drop it while the wheel is
-  // moving (0.55px, invisible in motion) and put it back once, after the
-  // ticks are in their settled places.
-  if (motion) setAttr(tickLayer, "filter", "none");
+  const kf = kfAt(cur);
+
+  if (dialGL) {
+    dialGL.renderFrame(cur, kf);
+    if (kf !== renderedMarksKf) {
+      renderedMarksKf = kf;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const rd = ringDelta(i, kf);
+        const s = smooth(1 - Math.abs(rd));
+        const far = clamp(2 - Math.abs(rd), 0, 1);
+        if (far <= 0.001) {
+          if (cell.mark.__vis !== false) {
+            cell.mark.__vis = false;
+            cell.mark.style.visibility = "hidden";
+          }
+          continue;
+        }
+        if (cell.mark.__vis !== true) {
+          cell.mark.__vis = true;
+          cell.mark.style.visibility = "visible";
+        }
+        const th = 180 - rd * 45;
+        const [mx, my] = polar(th, CFG.markD);
+        cell.mark.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        cell.mark.style.opacity = (far * lerp(0.78, 1, s)).toFixed(3);
+        cell.mark.classList.toggle("is-active", s > 0.6);
+      }
+    }
+    return;
+  }
+
   for (let i = 0; i < 96; i++) {
     const { el, kind } = tickEls[i];
     const dh = hourDelta(i / 4, cur);
@@ -933,7 +1015,6 @@ function render(current, motion = false) {
     el.setAttr("y2", y2.toFixed(2));
     el.setAttr("opacity", (t.base * tickFade(dh)).toFixed(3));
   }
-  if (!motion) setAttr(tickLayer, "filter", "url(#tickSoft)");
 
   labelEls.forEach((el, h) => {
     const dh = hourDelta(h, cur);
@@ -949,8 +1030,6 @@ function render(current, motion = false) {
     el.setAttr("font-weight", near > 0.5 ? "500" : "400");
   });
 
-  const kf = kfAt(cur);
-
   const order = cells
     .map((cell, i) => {
       const rd = ringDelta(i, kf);
@@ -960,16 +1039,6 @@ function render(current, motion = false) {
 
   order.forEach(({ cell, rd, s }) => {
     const th = 180 - rd * 45;
-    const lowerLipEarly = th > 180 && s < 0.5;
-    if (motion) {
-      cssBlur(cell.glow, 20);
-      cssBlur(cell.lip, lowerLipEarly ? 3.4 : 2.2);
-      cssBlur(cell.kiss, 2.4);
-      cssBlur(cell.edge, 2.1);
-      cssBlur(cell.halo, 6);
-      cssBlur(cell.seam, 3);
-      setAttr(cell.g, "filter", "none");
-    }
     const dOut = lerp(CFG.dOut + (th < 180 ? CFG.dOutUpperFar : 0), CFG.dOutActive, s);
     const gk = th > 180 ? 1 - s : 0;
     const uk = th < 180 ? 1 - s : 0;
@@ -999,6 +1068,7 @@ function render(current, motion = false) {
     const lowerLip = th > 180 && s < 0.5;
     cell.lip.setAttr("stroke", lowerLip ? "rgb(238,247,255)" : "rgb(252,242,246)");
     cell.lip.setAttr("stroke-width", lowerLip ? "10" : "14");
+    cell.lip.setAttr("filter", lowerLip ? "url(#lipSoft)" : "url(#lip)");
     cell.rimStops.forEach((st) => st.setAttr("stop-color", th < 180 ? `rgb(255,${Math.round(lerp(CFG.rimUpperG, 237, s))},${Math.round(lerp(CFG.rimUpperB, 242, s))})` : s < 0.5 ? "rgb(232,243,252)" : "rgb(250,237,242)"));
     cell.rimStops.forEach((st, k) => st.setAttr("stop-opacity", lerp(CFG.rimAxisUpper[k][1], CFG.rimAxis[k][1], th > 180 ? 1 : s).toFixed(3)));
     const sa = ((th - 22.5) * Math.PI) / 180;
@@ -1093,16 +1163,6 @@ function render(current, motion = false) {
     cell.spill.setAttr("cy", sy0.toFixed(1));
     cell.spill.setAttr("r", "330");
     cell.spill.setAttr("opacity", (CFG.spillGain * s).toFixed(3));
-
-    if (!motion) {
-      svgBlur(cell.glow, "url(#rimWide)");
-      svgBlur(cell.lip, lowerLip ? "url(#lipSoft)" : "url(#lip)");
-      svgBlur(cell.kiss, "url(#kiss)");
-      svgBlur(cell.edge, "url(#seam)");
-      svgBlur(cell.halo, "url(#halo)");
-      svgBlur(cell.seam, "url(#seamBlur)");
-      svgBlur(cell.g, `url(#cellSoft${cell.i})`);
-    }
 
     const [mx, my] = polar(th, CFG.markD);
     cell.mark.style.left = `${mx.toFixed(1)}px`;
@@ -1598,8 +1658,7 @@ if (frozen) {
     last = now;
     const prev = hour;
     step(dt, now);
-    const inMotion = mode === "preview" || mode === "wind" || !!glide || !!(drag && drag.active);
-    render(hour, inMotion);
+    render(hour);
     track(dt, prev);
     audio.setBlend(kfAt(hour));
     if (now - clockStamp > 1000) {
