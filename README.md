@@ -24,6 +24,7 @@ Freeze a frame for comparison:
 - [http://127.0.0.1:4173/?hour=10&still=1](http://127.0.0.1:4173/?hour=10&still=1)
 - [http://127.0.0.1:4173/?hour=11&still=1](http://127.0.0.1:4173/?hour=11&still=1)
 - [http://127.0.0.1:4173/?hour=15&still=1](http://127.0.0.1:4173/?hour=15&still=1)
+- [http://127.0.0.1:4173/?hour=14.533&still=1](http://127.0.0.1:4173/?hour=14.533&still=1) (the like-for-like frame for the 15:00 reference, which was captured at about 14:32)
 - [http://127.0.0.1:4173/?hour=18&still=1](http://127.0.0.1:4173/?hour=18&still=1)
 
 ## What the wheel is
@@ -49,6 +50,8 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-The latest pass starts from the build reviewed at 18:39: ring 618, `petalOut` 617, `petalIn` 186, `halfOuter` 22.8, `halfInner` 23.0, fillet 44, `labelR` 634. It is not a 1:1 match. What moved, and what is still short, is in `artifacts/REPORT.md`.
+This pass refitted the wheel to measurements of the source frames: ring centre (1062.5, 959.7), radius 512.4, cells spanning about 124 to 366 px from the centre, tangential numerals and the three tick lengths. The 18:49 build used a larger ring and wedge-shaped cells, which the measurements do not support. It is not a 1:1 match. What matches, what does not, and the numbers are in `artifacts/REPORT.md`.
 
-Sleep (00–03) never faces the camera in the source clip. The name on that petal is inferred.
+The background is a mesh gradient sampled from the reference frames (`bg.js`), not an image and not procedurally invented. It does not change with the hour.
+
+Sleep (00–03) never faces the camera in the source clip. The name on that cell is inferred.

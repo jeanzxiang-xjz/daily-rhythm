@@ -1,19 +1,26 @@
-/* Daily Rhythm — glass time wheel.
-   Geometry is in a 1080×1920 stage. The current hour is pinned
-   to the leftmost point of the dial; the wheel turns beneath it. */
+/* Daily Rhythm: glass time wheel.
+   Geometry lives in a 1080x1920 stage. The current hour is pinned to the
+   leftmost point of the ring (180deg); the dial and cells turn beneath it.
+   Ring, tick, label and cell geometry were fitted to the reference frames
+   (see artifacts/REPORT.md for the measurements). */
 
 const CFG = {
-  cx: 1143,
-  cy: 1016,
-  r: 618,
-  petalOut: 617,
-  petalIn: 148,
-  halfOuter: 22.8,
-  halfInner: 23.0,
-  petalShift: -0.15,
-  labelR: 634,
-  tickMajor: 15,
-  tickMinor: 7,
+  cx: 1062.5,
+  cy: 959.7,
+  r: 512.4,
+  labelR: 610,
+  dIn: 124,
+  dOut: 366,
+  dOutActive: 381.5,
+  sideDeg: 21.9,
+  gap: 4.5,
+  filletIn: 28,
+  filletOut: 76,
+  bulgeSide: 4,
+  bulgeOut: 7,
+  bulgeIn: 2,
+  markD: 268,
+  turnShift: 0.03,
   hoursPerSecond: 1 / 1.85,
 };
 
@@ -29,15 +36,16 @@ const STATES = [
 ];
 
 const ICONS = {
-  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
-  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
-  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
-  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
-  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(38 12 12)"><rect x="9.15" y="3.1" width="5.7" height="17.8" rx="2.85"/><path d="M9.15 8.15h5.7"/></g></svg>`,
-  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.05"/><path d="M7.1 12.2c1.45 1.9 3.05 2.75 4.9 2.75s3.45-.85 4.9-2.75"/><path d="M5.3 16.7c1.9 1.45 4.15 2.05 6.7 2.05s4.8-.6 6.7-2.05"/></svg>`,
-  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
-  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
+  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
+  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
+  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
+  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
+  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-40 12 12)"><rect x="3.4" y="7.6" width="17.2" height="8.8" rx="4.4"/><path d="M12 7.6v8.8"/></g></svg>`,
+  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="1.7"/><path d="M12 8.2v4.6"/><path d="M6.2 15.6c1.7-1.9 3.6-2.8 5.8-2.8s4.1.9 5.8 2.8"/><path d="M4.6 18.4c2.1 1.5 4.7 2.2 7.4 2.2s5.3-.7 7.4-2.2"/></svg>`,
+  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
+  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
 };
+
 
 const params = new URLSearchParams(location.search);
 const frozen = params.has("hour") || params.get("still") === "1";
@@ -45,15 +53,10 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const frame = document.getElementById("frame");
 const stage = document.getElementById("stage");
-const petalsEl = document.getElementById("petals");
+const marksEl = document.getElementById("marks");
 const dial = document.getElementById("dial");
-const callout = document.getElementById("callout");
-const bigTime = document.getElementById("bigTime");
 const sub = document.getElementById("sub");
-const sky = document.getElementById("sky");
-const bloom = document.getElementById("bloom");
-const bloomHot = document.getElementById("bloomHot");
-const sheet = document.getElementById("sheet");
+const skyCanvas = document.getElementById("sky");
 const bed = document.getElementById("bed");
 const hint = document.getElementById("hint");
 
@@ -83,409 +86,414 @@ function pad(n) {
 function wrapHour(h) {
   return ((h % 24) + 24) % 24;
 }
-function angDist(a, b) {
-  let d = Math.abs(a - b) % 24;
-  if (d > 12) d = 24 - d;
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function smooth(t) {
+  t = clamp(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+/** Signed hour offset in (-12, 12]. */
+function hourDelta(h, current) {
+  let d = (h - current) % 24;
+  if (d > 12) d -= 24;
+  if (d <= -12) d += 24;
   return d;
 }
-/** Math degrees: 0 east, 90 north, 180 west. Current hour sits at 180. */
-function screenDeg(h, current) {
-  return 180 - (h - current) * 15;
-}
-function polar(deg, radius) {
-  const a = (deg * Math.PI) / 180;
-  return [CFG.cx + Math.cos(a) * radius, CFG.cy - Math.sin(a) * radius];
+/** Signed index offset on the 8-state ring, in [-4, 4). */
+function ringDelta(i, kf) {
+  let d = (i - kf) % 8;
+  if (d >= 4) d -= 8;
+  if (d < -4) d += 8;
+  return d;
 }
 function stateAt(h) {
   const x = wrapHour(h);
   return STATES.find((s) => x >= s.start && x < s.end) || STATES[0];
 }
 function rangeText(state) {
-  return `${pad(state.start)}-${pad(state.end % 24)}`;
+  return `${pad(state.start)}–${pad(state.end % 24)}`;
 }
 
-function lerp(a, b, t) { return a + (b - a) * t; }
+/** Math degrees: 0 east, 90 north, 180 west. Current hour sits at 180. */
+function polar(deg, radius) {
+  const a = (deg * Math.PI) / 180;
+  return [CFG.cx + Math.cos(a) * radius, CFG.cy - Math.sin(a) * radius];
+}
 
-/** Broad shield: outer arc flush with the ring, inner cap closed up, corners still round. */
-function petalPoints(midDeg) {
-  const rOut = CFG.petalOut;
-  const rIn = CFG.petalIn;
-  const halfO = CFG.halfOuter;
-  const halfI = CFG.halfInner;
-  const fillet = 44;
-  const deltaO = (fillet / rOut) * (180 / Math.PI);
-  const deltaI = (fillet / rIn) * (180 / Math.PI) * 0.9;
-  const pts = [];
+/* ---------- Background: mesh gradient plus the frosted disc ---------- */
 
-  function pushArc(a0, a1, radius, n) {
-    for (let i = 0; i <= n; i++) pts.push(polar(a0 + (a1 - a0) * (i / n), radius));
+function meshAt(x, y) {
+  const gx = clamp((x - BG.x0) / BG.dx, 0, BG.mesh[0].length - 1.001);
+  const gy = clamp((y - BG.y0) / BG.dy, 0, BG.mesh.length - 1.001);
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  const fx = gx - ix;
+  const fy = gy - iy;
+  const out = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    const top = lerp(BG.mesh[iy][ix][c], BG.mesh[iy][ix + 1][c], fx);
+    const bot = lerp(BG.mesh[iy + 1][ix][c], BG.mesh[iy + 1][ix + 1][c], fx);
+    out[c] = lerp(top, bot, fy);
   }
-  function pushQuad(p0, c, p2, n) {
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      const u = 1 - t;
-      pts.push([
-        u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0],
-        u * u * p0[1] + 2 * u * t * c[1] + t * t * p2[1],
-      ]);
+  return out;
+}
+
+function discAt(x, y) {
+  const dx = x - CFG.cx;
+  const dy = CFG.cy - y;
+  const d = Math.hypot(dx, dy);
+  let theta = (Math.atan2(dy, dx) * 180) / Math.PI;
+  if (theta < 0) theta += 360;
+  theta = clamp(theta, 90, 270);
+  const ti = clamp((theta - DISC.from) / DISC.step, 0, DISC.col.length - 1.001);
+  const t0 = Math.floor(ti);
+  const tf = ti - t0;
+  const D = DISC.d;
+  let di = 0;
+  while (di < D.length - 2 && d > D[di + 1]) di++;
+  const df = clamp((d - D[di]) / (D[di + 1] - D[di]), 0, 1);
+  const pick = (row) => row[di].map((v, c) => lerp(v, row[di + 1][c], df));
+  const a = pick(DISC.col[t0]);
+  const b = pick(DISC.col[t0 + 1]);
+  return a.map((v, c) => lerp(v, b[c], tf));
+}
+
+function paintSky() {
+  const W = 270;
+  const H = 480;
+  skyCanvas.width = W;
+  skyCanvas.height = H;
+  const g = skyCanvas.getContext("2d");
+  const img = g.createImageData(W, H);
+  const k = 1080 / W;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const x = (i + 0.5) * k;
+      const y = (j + 0.5) * k;
+      const r = Math.hypot(x - CFG.cx, y - CFG.cy);
+      const out = meshAt(x, y);
+      const w = 1 - smooth((r - (CFG.r - 3)) / 12);
+      let col = out;
+      if (w > 0) {
+        const inside = discAt(x, y);
+        col = out.map((v, c) => lerp(v, inside[c], w));
+      }
+      const p = (j * W + i) * 4;
+      img.data[p] = col[0];
+      img.data[p + 1] = col[1];
+      img.data[p + 2] = col[2];
+      img.data[p + 3] = 255;
     }
   }
-
-  const o0 = midDeg - halfO + deltaO;
-  const o1 = midDeg + halfO - deltaO;
-  const i0 = midDeg - halfI + deltaI;
-  const i1 = midDeg + halfI - deltaI;
-  pushArc(o0, o1, rOut, 16);
-
-  const bowR = polar(midDeg + (halfO + halfI) / 2 + 0.2, (rOut + rIn) / 2);
-  pushQuad(pts[pts.length - 1], polar(midDeg + halfO, rOut), bowR, 8);
-  pts.push(bowR);
-  pushQuad(bowR, polar(midDeg + halfI, rIn), polar(i1, rIn), 8);
-  pushArc(i1, i0, rIn, 12);
-
-  const bowL = polar(midDeg - (halfO + halfI) / 2 - 0.2, (rOut + rIn) / 2);
-  pushQuad(pts[pts.length - 1], polar(midDeg - halfI, rIn), bowL, 8);
-  pts.push(bowL);
-  pushQuad(bowL, polar(midDeg - halfO, rOut), polar(o0, rOut), 8);
-  return pts;
+  g.putImageData(img, 0, 0);
 }
+paintSky();
 
-function glassPaint(deg, s, bloomXY) {
-  // Same stage-space gradients on every cell, so peach and milky blue
-  // continue across the seam instead of restarting inside each clip.
-  const [bx, by] = bloomXY;
-  const core = (0.22 + s * 0.48).toFixed(3);
-  const mid = (0.1 + s * 0.26).toFixed(3);
-  return `radial-gradient(760px 620px at ${bx.toFixed(0)}px ${by.toFixed(0)}px, rgba(255,220,200,${core}) 0%, rgba(255,170,146,${mid}) 38%, transparent 72%),
-    linear-gradient(to bottom,
-      rgba(214,112,98,0.58) 0%,
-      rgba(232,150,132,0.48) 28%,
-      rgba(220,176,168,0.36) 46%,
-      rgba(186,214,228,0.6) 68%,
-      rgba(208,228,238,0.82) 100%)`;
-}
-
-function strengthFor(mid, current) {
-  const d = angDist(mid, current);
-  const t = Math.min(d / 2.35, 1);
-  const s = 1 - t;
-  return 0.07 + 0.93 * s * s;
-}
+/* ---------- SVG scaffolding ---------- */
 
 const NS = "http://www.w3.org/2000/svg";
 function svgEl(name, attrs) {
   const el = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
   return el;
 }
+function blurFilter(id, std) {
+  const f = svgEl("filter", { id, x: "-30%", y: "-30%", width: "160%", height: "160%" });
+  f.append(svgEl("feGaussianBlur", { stdDeviation: String(std) }));
+  return f;
+}
+function wideBlur(id, std) {
+  const f = svgEl("filter", { id, filterUnits: "userSpaceOnUse", x: 0, y: 0, width: 1080, height: 1920 });
+  f.append(svgEl("feGaussianBlur", { stdDeviation: String(std) }));
+  return f;
+}
 
-const ringSoft = svgEl("circle", {
-  fill: "none",
-  stroke: "white",
-  "stroke-width": "22",
-  opacity: "0.22",
-  filter: "url(#ringglow)",
-});
-const ring = svgEl("circle", {
-  fill: "none",
-  stroke: "white",
-  "stroke-width": "0.7",
-  opacity: "0.42",
-});
-const tickLayer = svgEl("g", {});
-const labelLayer = svgEl("g", {});
-const edgeLayer = svgEl("g", {});
-const glow = svgEl("filter", { id: "rim", x: "-40%", y: "-40%", width: "180%", height: "180%" });
-glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.28" }));
-const seamBlur = svgEl("filter", { id: "seam", x: "-80%", y: "-80%", width: "260%", height: "260%" });
-seamBlur.append(svgEl("feGaussianBlur", { stdDeviation: "0.9" }));
-const bodyBlur = svgEl("filter", { id: "bodyblur", x: "-50%", y: "-50%", width: "200%", height: "200%" });
-bodyBlur.append(svgEl("feGaussianBlur", { stdDeviation: "22" }));
-const ringGlow = svgEl("filter", { id: "ringglow", x: "-20%", y: "-20%", width: "140%", height: "140%" });
-ringGlow.append(svgEl("feGaussianBlur", { stdDeviation: "5" }));
-const defs = svgEl("defs", {});
-defs.append(glow, seamBlur, bodyBlur, ringGlow);
-const frostLayer = svgEl("g", {});
-const hub = svgEl("circle", {
-  fill: "rgb(236, 220, 214)",
-  opacity: "0.5",
-  filter: "url(#bodyblur)",
-});
-frostLayer.append(hub);
-dial.append(defs, frostLayer, edgeLayer, ringSoft, ring, tickLayer, labelLayer);
+const defs = svgEl("defs");
+defs.append(
+  blurFilter("glowRim", 8),
+  blurFilter("glowRing", 14),
+  blurFilter("hairline", 0.9),
+  wideBlur("tickSoft", 0.55),
+  blurFilter("tickGlow", 2.2),
+);
+const ringClip = svgEl("clipPath", { id: "ringClip" });
+ringClip.append(svgEl("circle", { cx: CFG.cx, cy: CFG.cy, r: CFG.r }));
+defs.append(ringClip);
 
+const cellLayer = svgEl("g");
+const ringLayer = svgEl("g");
+const tickLayer = svgEl("g", { filter: "url(#tickSoft)" });
+const labelLayer = svgEl("g");
+dial.append(defs, cellLayer, ringLayer, tickLayer, labelLayer);
+
+const ringGlowWrap = svgEl("g", { "clip-path": "url(#ringClip)" });
+const ringGlow = svgEl("g", { filter: "url(#glowRing)" });
+ringGlowWrap.append(ringGlow);
+const ringLine = svgEl("g", { filter: "url(#hairline)" });
+const RING_FADE = [1, 0.97, 0.83, 0.68, 0.53, 0.4, 0.35, 0.29, 0.25, 0.22, 0.2];
+function ringAlpha(devDeg) {
+  const t = clamp(Math.abs(devDeg) / 10, 0, RING_FADE.length - 1.001);
+  const i = Math.floor(t);
+  return lerp(RING_FADE[i], RING_FADE[i + 1], t - i);
+}
+for (let a = 76; a < 284; a += 2) {
+  const [x1, y1] = polar(a, CFG.r);
+  const [x2, y2] = polar(a + 2.06, CFG.r);
+  const fade = ringAlpha(a + 1.2 - 180);
+  const [gx1, gy1] = polar(a, CFG.r - 12);
+  const [gx2, gy2] = polar(a + 2.06, CFG.r - 12);
+  ringLine.append(
+    svgEl("path", {
+      d: `M${x1.toFixed(2)} ${y1.toFixed(2)} A${CFG.r} ${CFG.r} 0 0 0 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+      fill: "none",
+      stroke: "white",
+      "stroke-width": 3.6,
+      opacity: (0.88 * fade).toFixed(3),
+    }),
+  );
+  ringGlow.append(
+    svgEl("path", {
+      d: `M${gx1.toFixed(2)} ${gy1.toFixed(2)} A${CFG.r - 12} ${CFG.r - 12} 0 0 0 ${gx2.toFixed(2)} ${gy2.toFixed(2)}`,
+      fill: "none",
+      stroke: "rgb(255,236,230)",
+      "stroke-width": 44,
+      opacity: (0.2 * fade).toFixed(3),
+    }),
+  );
+}
+ringLayer.append(ringGlowWrap, ringLine);
+
+const TICK = {
+  hour: { len: 35, w: 3.6, base: 1.0 },
+  half: { len: 20, w: 2.6, base: 0.66 },
+  quarter: { len: 13, w: 2.1, base: 0.48 },
+};
 const tickEls = [];
 for (let i = 0; i < 96; i++) {
-  const major = i % 4 === 0;
+  const kind = i % 4 === 0 ? "hour" : i % 4 === 2 ? "half" : "quarter";
   const el = svgEl("line", {
     stroke: "white",
     "stroke-linecap": "round",
-    "stroke-width": major ? "1.7" : "1.15",
+    "stroke-width": TICK[kind].w,
   });
   tickLayer.append(el);
-  tickEls.push(el);
+  tickEls.push({ el, kind });
 }
+
 const labelEls = [];
 for (let h = 0; h < 24; h++) {
   const el = svgEl("text", {
     fill: "white",
     "font-family": "Outfit, sans-serif",
-    "font-size": "20",
-    "font-weight": "500",
-    "letter-spacing": "0.01em",
+    "font-size": "35",
+    "letter-spacing": "0.035em",
+    style: "font-variant-numeric: tabular-nums",
     "text-anchor": "middle",
-    "dominant-baseline": "middle",
+    "dominant-baseline": "central",
   });
   el.textContent = `${pad(h)}:00`;
   labelLayer.append(el);
   labelEls.push(el);
 }
-const frostEls = STATES.map(() => {
-  const el = svgEl("polygon", { filter: "url(#bodyblur)", "stroke": "none" });
-  frostLayer.append(el);
-  return el;
-});
-const seamEls = STATES.map(() => {
-  const el = svgEl("polygon", {
-    fill: "none",
-    stroke: "white",
-    "stroke-linejoin": "round",
-    "stroke-linecap": "round",
-    filter: "url(#seam)",
-  });
-  edgeLayer.append(el);
-  return el;
-});
-const edgeEls = STATES.map(() => {
-  const el = svgEl("polygon", {
-    fill: "none",
-    stroke: "white",
-    "stroke-linejoin": "round",
-    "stroke-linecap": "round",
-  });
-  edgeLayer.append(el);
-  return el;
-});
 
-const spillsEl = document.getElementById("spills");
-const veil = document.getElementById("veil");
-const glassbed = document.getElementById("glassbed");
-const petalEls = STATES.map((state) => {
-  const petal = document.createElement("div");
-  petal.className = "petal";
-  const mark = document.createElement("div");
-  mark.className = "mark";
-  mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
-  petal.append(mark);
-  petalsEl.append(petal);
-  const spill = document.createElement("div");
-  spill.className = "spill";
-  spillsEl.append(spill);
-  return { state, petal, mark, spill };
-});
+/* ---------- Cells ---------- */
 
-function placeCallout() {
-  const left = CFG.cx - CFG.r;
-  callout.style.left = "0px";
-  callout.style.top = `${CFG.cy}px`;
-  callout.style.width = `${left - 2}px`;
-  callout.style.transform = "translateY(calc(-50% - 22px))";
-  bloom.style.left = `${left}px`;
-  bloom.style.top = `${CFG.cy}px`;
-  bloomHot.style.left = `${left + 36}px`;
-  bloomHot.style.top = `${CFG.cy - 6}px`;
-  const veilR = CFG.r - 8;
-  veil.style.left = `${CFG.cx - veilR}px`;
-  veil.style.top = `${CFG.cy - veilR}px`;
-  veil.style.width = `${veilR * 2}px`;
-  veil.style.height = `${veilR * 2}px`;
-  ring.setAttribute("cx", CFG.cx);
-  ring.setAttribute("cy", CFG.cy);
-  ring.setAttribute("r", CFG.r);
-  ringSoft.setAttribute("cx", CFG.cx);
-  ringSoft.setAttribute("cy", CFG.cy);
-  ringSoft.setAttribute("r", CFG.r);
-  const bed = CFG.petalOut + 6;
-  glassbed.style.left = `${CFG.cx - bed}px`;
-  glassbed.style.top = `${CFG.cy - bed}px`;
-  glassbed.style.width = `${bed * 2}px`;
-  glassbed.style.height = `${bed * 2}px`;
-  hub.setAttribute("cx", CFG.cx);
-  hub.setAttribute("cy", CFG.cy);
-  hub.setAttribute("r", "240");
-}
-placeCallout();
+const SIDE = (CFG.sideDeg * Math.PI) / 180;
+const TAN_HALF = Math.tan(SIDE);
+const COS_HALF = Math.cos(SIDE);
 
-function dialOpacity(delta, screen) {
-  const d = angDist(delta, 0);
-  if (d < 0.55) return 0;
-  // Near labels melt into the light. They do not sit at full white.
-  let op = 0.12 + 0.62 * Math.exp(-(d * d) / 28);
-  // Below the callout the labels sink into the lower-left fog.
-  const below = Math.max(0, Math.sin(((screen - 180) * Math.PI) / 180));
-  op *= 1 - below * 0.62;
-  return Math.max(0.03, Math.min(0.72, op));
-}
-function tickOpacity(delta, major) {
-  const d = angDist(delta, 0);
-  const x = Math.min(d / 7.4, 1);
-  const base = major ? 0.78 : 0.42;
-  return base * (1 - x * 0.82);
-}
-function labelRot(screen) {
-  let rot = 90 - screen;
-  const a = (screen * Math.PI) / 180;
-  if (-Math.sin(a) > 0.04) rot += 180;
-  while (rot > 180) rot -= 360;
-  while (rot < -180) rot += 360;
-  const mag = Math.abs(rot);
-  if (mag > 46) rot = Math.sign(rot) * (46 + (mag - 46) * 0.62);
-  return rot;
+function cellPath(thetaDeg, dOut) {
+  const th = (thetaDeg * Math.PI) / 180;
+  const ux = Math.cos(th);
+  const uy = -Math.sin(th);
+  const vx = Math.sin(th);
+  const vy = Math.cos(th);
+  const half = (d) => d * TAN_HALF - CFG.gap / COS_HALF;
+  const P = (d, t) => [CFG.cx + d * ux + t * vx, CFG.cy + d * uy + t * vy];
+  const dIn = CFG.dIn;
+  const wIn = half(dIn);
+  const wOut = half(dOut);
+  const corners = [P(dIn, -wIn), P(dOut, -wOut), P(dOut, wOut), P(dIn, wIn)];
+  const radius = [CFG.filletIn, CFG.filletOut, CFG.filletOut, CFG.filletIn];
+  const bulge = [CFG.bulgeSide, CFG.bulgeOut, CFG.bulgeSide, CFG.bulgeIn];
+  const cen = [
+    corners.reduce((s, p) => s + p[0], 0) / 4,
+    corners.reduce((s, p) => s + p[1], 0) / 4,
+  ];
+  const A = [];
+  const B = [];
+  for (let i = 0; i < 4; i++) {
+    const c = corners[i];
+    const prev = corners[(i + 3) % 4];
+    const next = corners[(i + 1) % 4];
+    const toPrev = [prev[0] - c[0], prev[1] - c[1]];
+    const toNext = [next[0] - c[0], next[1] - c[1]];
+    const lp = Math.hypot(...toPrev);
+    const ln = Math.hypot(...toNext);
+    const f = radius[i];
+    A.push([c[0] + (toPrev[0] / lp) * f, c[1] + (toPrev[1] / lp) * f]);
+    B.push([c[0] + (toNext[0] / ln) * f, c[1] + (toNext[1] / ln) * f]);
+  }
+  const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  let d = `M${fmt(B[0])}`;
+  for (let e = 0; e < 4; e++) {
+    const from = B[e];
+    const to = A[(e + 1) % 4];
+    const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    let nx = mid[0] - cen[0];
+    let ny = mid[1] - cen[1];
+    const nl = Math.hypot(nx, ny);
+    nx /= nl;
+    ny /= nl;
+    const k = bulge[e] * 2;
+    const ctrl = [mid[0] + nx * k, mid[1] + ny * k];
+    const next = (e + 1) % 4;
+    d += ` Q${fmt(ctrl)} ${fmt(to)} Q${fmt(corners[next])} ${fmt(B[next])}`;
+  }
+  return `${d}Z`;
 }
 
-const PALETTES = [
-  { h: 2, mist: "rgba(110,150,190,0.32)", warm: "rgba(64,34,40,0.45)", top: "#1c222c", mid: "#314058", low: "#16344e" },
-  { h: 8, mist: "rgba(150,196,222,0.4)", warm: "rgba(160,70,54,0.82)", top: "#3a201c", mid: "#4a403c", low: "#16344e" },
-  { h: 10.5, mist: "rgba(150,196,222,0.4)", warm: "rgba(164,72,56,0.84)", top: "#3a201c", mid: "#4c403c", low: "#16344e" },
-  { h: 15, mist: "rgba(118,166,200,0.4)", warm: "rgba(110,48,38,0.7)", top: "#2c1612", mid: "#4a403c", low: "#153248" },
-  { h: 18.5, mist: "rgba(110,158,196,0.38)", warm: "rgba(120,46,38,0.66)", top: "#2a1412", mid: "#46362f", low: "#143044" },
-  { h: 22, mist: "rgba(100,140,184,0.3)", warm: "rgba(80,36,44,0.5)", top: "#201820", mid: "#38344a", low: "#14304c" },
+/** Glass tint by screen angle of the cell axis: peach on top, milky below. */
+const GLASS = [
+  { th: 90, rgb: [255, 150, 128], a: 0.39, rim: 0.26, edge: 0.12 },
+  { th: 112.5, rgb: [255, 150, 128], a: 0.31, rim: 0.26, edge: 0.12 },
+  { th: 135, rgb: [255, 150, 128], a: 0.33, rim: 0.3, edge: 0.14 },
+  { th: 157.5, rgb: [255, 185, 165], a: 0.35, rim: 0.5, edge: 0.25 },
+  { th: 180, rgb: [255, 222, 212], a: 0.39, rim: 0.55, edge: 0.28 },
+  { th: 202.5, rgb: [255, 222, 212], a: 0.245, rim: 0.46, edge: 0.25 },
+  { th: 225, rgb: [236, 176, 186], a: 0.13, rim: 0.34, edge: 0.22 },
+  { th: 247.5, rgb: [236, 176, 186], a: 0.08, rim: 0.32, edge: 0.21 },
+  { th: 270, rgb: [236, 176, 186], a: 0.11, rim: 0.3, edge: 0.20 },
 ];
-
-function mixHex(a, b, t) {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-  const c = pa.map((v, i) => Math.round(lerp(v, pb[i], t)));
-  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-}
-function paletteAt(h) {
-  const x = wrapHour(h);
+function glassAt(th) {
+  const t = clamp(th, 90, 270);
   let i = 0;
-  for (; i < PALETTES.length - 1; i++) {
-    if (x >= PALETTES[i].h && x <= PALETTES[i + 1].h) break;
-  }
-  if (x < PALETTES[0].h || x > PALETTES[PALETTES.length - 1].h) {
-    return PALETTES[0];
-  }
-  const a = PALETTES[i];
-  const b = PALETTES[Math.min(i + 1, PALETTES.length - 1)];
-  const t = a === b ? 0 : (x - a.h) / (b.h - a.h);
+  while (i < GLASS.length - 2 && t > GLASS[i + 1].th) i++;
+  const a = GLASS[i];
+  const b = GLASS[i + 1];
+  const f = clamp((t - a.th) / (b.th - a.th), 0, 1);
   return {
-    mist: a.mist,
-    warm: a.warm,
-    top: mixHex(a.top, b.top, t),
-    mid: mixHex(a.mid, b.mid, t),
-    low: mixHex(a.low, b.low, t),
-    bloom: a.bloom,
+    rgb: a.rgb.map((v, c) => lerp(v, b.rgb[c], f)),
+    a: lerp(a.a, b.a, f),
+    rim: lerp(a.rim, b.rim, f),
+    edge: lerp(a.edge, b.edge, f),
   };
 }
 
+const cells = STATES.map((state, i) => {
+  const clip = svgEl("clipPath", { id: `cellClip${i}` });
+  const clipPath = svgEl("path");
+  clip.append(clipPath);
+  defs.append(clip);
+  const g = svgEl("g");
+  const fill = svgEl("path");
+  const glowWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
+  const glow = svgEl("path", {
+    fill: "none",
+    stroke: "rgb(255,240,236)",
+    "stroke-width": 40,
+    "stroke-linejoin": "round",
+    filter: "url(#glowRim)",
+  });
+  glowWrap.append(glow);
+  const edge = svgEl("path", {
+    fill: "none",
+    stroke: "white",
+    "stroke-width": 1.8,
+    "stroke-linejoin": "round",
+    filter: "url(#hairline)",
+  });
+  g.append(fill, glowWrap, edge);
+  cellLayer.append(g);
+
+  const mark = document.createElement("div");
+  mark.className = "mark";
+  mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
+  marksEl.append(mark);
+  return { state, g, fill, glow, edge, clipPath, mark };
+});
+
+/* ---------- Per-frame ---------- */
+
+function labelAlpha(dh) {
+  const d = Math.abs(dh);
+  const stops = [1, 0.58, 0.42, 0.3, 0.24, 0.17, 0.12, 0.08];
+  const i = Math.min(Math.floor(d), stops.length - 2);
+  return lerp(stops[i], stops[i + 1], Math.min(d - i, 1));
+}
+function tickFade(dh) {
+  const d = Math.abs(dh);
+  const stops = [1, 0.91, 0.69, 0.52, 0.39, 0.27, 0.2, 0.13, 0.1];
+  const i = Math.min(Math.floor(d), stops.length - 2);
+  return lerp(stops[i], stops[i + 1], Math.min(d - i, 1));
+}
+
 function render(current) {
-  const shown = Math.floor(wrapHour(current) + 1e-6) % 24;
-  const state = stateAt(current);
-  bigTime.textContent = `${pad(shown)}:00`;
+  const cur = wrapHour(current);
+  const shown = Math.floor(cur + 0.5) % 24;
+  const state = stateAt(shown);
   sub.textContent = `${pad(shown)}:00 · ${state.name} · ${rangeText(state)}`;
 
-  const pal = paletteAt(current);
-  sky.style.background = `
-    radial-gradient(72% 42% at 78% 8%, rgba(120, 52, 42, 0.55), transparent 58%),
-    radial-gradient(55% 36% at 12% 46%, rgba(255, 150, 122, 0.2), transparent 68%),
-    radial-gradient(70% 48% at 18% 88%, ${pal.mist}, transparent 64%),
-    radial-gradient(80% 50% at 108% -6%, ${pal.warm}, transparent 52%),
-    linear-gradient(198deg, #4a2a24 0%, #6a463c 22%, ${pal.mid} 48%, #2a5874 78%, ${pal.low} 100%)`;
-
   for (let i = 0; i < 96; i++) {
-    const h = i / 4;
-    const major = i % 4 === 0;
-    const deg = screenDeg(h, current);
-    const inner = CFG.r - (major ? 2 : 1);
-    const outer = CFG.r + (major ? CFG.tickMajor : CFG.tickMinor);
-    const [x1, y1] = polar(deg, inner);
-    const [x2, y2] = polar(deg, outer);
-    const el = tickEls[i];
+    const { el, kind } = tickEls[i];
+    const dh = hourDelta(i / 4, cur);
+    const deg = 180 - dh * 15;
+    const t = TICK[kind];
+    const [x1, y1] = polar(deg, CFG.r);
+    const [x2, y2] = polar(deg, CFG.r + t.len);
     el.setAttribute("x1", x1.toFixed(2));
     el.setAttribute("y1", y1.toFixed(2));
     el.setAttribute("x2", x2.toFixed(2));
     el.setAttribute("y2", y2.toFixed(2));
-    el.setAttribute("opacity", tickOpacity(h - current, major).toFixed(3));
+    el.setAttribute("opacity", (t.base * tickFade(dh)).toFixed(3));
   }
 
   labelEls.forEach((el, h) => {
-    const deg = screenDeg(h, current);
+    const dh = hourDelta(h, cur);
+    const deg = 180 - dh * 15;
     const [x, y] = polar(deg, CFG.labelR);
-    const op = dialOpacity(h - current, deg);
-    el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${labelRot(deg).toFixed(2)})`);
-    el.setAttribute("opacity", op.toFixed(3));
+    let rot = dh * 15;
+    if (rot > 90) rot -= 180;
+    if (rot < -90) rot += 180;
+    el.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+    el.setAttribute("opacity", labelAlpha(dh).toFixed(3));
+    const near = clamp(1 - Math.abs(dh) / 0.6, 0, 1);
+    el.setAttribute("font-size", (35 + 5 * smooth(near)).toFixed(2));
+    el.setAttribute("font-weight", near > 0.5 ? "500" : "400");
   });
 
-  const order = petalEls
-    .map((entry, index) => {
-      const mid = (entry.state.start + entry.state.end) / 2 + CFG.petalShift;
-      return { entry, index, mid, s: strengthFor(mid, current) };
+  const t = cur + 0.5 - CFG.turnShift;
+  const j = Math.round(t / 3);
+  const kf = j - 1 + smooth((t - 3 * j + 0.5) / 1);
+
+  const order = cells
+    .map((cell, i) => {
+      const rd = ringDelta(i, kf);
+      return { cell, i, rd, s: smooth(1 - Math.abs(rd)) };
     })
-    .sort((a, b) => a.s - b.s);
+    .sort((a, b) => Math.abs(b.rd) - Math.abs(a.rd));
 
-  const hot = order[order.length - 1];
-  const hotDeg = screenDeg(hot.mid, current);
-  const sharedBloom = polar(hotDeg, CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.62);
-  let hotAt = null;
-  let hotS = -1;
-  order.forEach(({ entry, index, mid, s }, draw) => {
-    const deg = screenDeg(mid, current);
-    const pts = petalPoints(deg);
-    const poly = pts.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",");
-    entry.petal.style.clipPath = `polygon(${poly})`;
-    entry.petal.style.zIndex = String(draw + 1);
-    entry.petal.style.background = glassPaint(deg, s, sharedBloom);
-    entry.petal.style.backdropFilter = "none";
-    entry.petal.style.webkitBackdropFilter = "none";
+  order.forEach(({ cell, rd, s }) => {
+    const th = 180 - rd * 45;
+    const dOut = lerp(CFG.dOut, CFG.dOutActive, s);
+    const d = cellPath(th, dOut);
+    cell.clipPath.setAttribute("d", d);
+    cell.fill.setAttribute("d", d);
+    cell.glow.setAttribute("d", d);
+    cell.edge.setAttribute("d", d);
+    const gl = glassAt(th);
+    cell.fill.setAttribute("fill", `rgb(${gl.rgb.map((v) => v.toFixed(0)).join(",")})`);
+    cell.fill.setAttribute("fill-opacity", gl.a.toFixed(3));
+    cell.glow.setAttribute("opacity", gl.rim.toFixed(3));
+    cell.edge.setAttribute("opacity", gl.edge.toFixed(3));
 
-    const labelR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.58;
-    const [lx, ly] = polar(deg, labelR);
-    entry.mark.style.left = `${lx}px`;
-    entry.mark.style.top = `${ly}px`;
-    entry.mark.style.opacity = (0.55 + s * 0.45).toFixed(3);
-
-    const north = Math.sin((deg * Math.PI) / 180);
-    const spillSize = 240 + s * 340;
-    entry.spill.style.left = `${lx}px`;
-    entry.spill.style.top = `${ly}px`;
-    entry.spill.style.width = `${spillSize}px`;
-    entry.spill.style.height = `${spillSize * 0.9}px`;
-    entry.spill.style.opacity = (0.2 + s * 0.38).toFixed(3);
-    const glow = s > 0.55
-      ? "255, 156, 128"
-      : north > 0.08
-        ? "232, 140, 118"
-        : "150, 196, 216";
-    entry.spill.style.background = `radial-gradient(circle, rgba(${glow},0.75) 0%, rgba(${glow},0.22) 48%, transparent 76%)`;
-    entry.spill.classList.toggle("hot", s > 0.72);
-    if (s > hotS) {
-      hotS = s;
-      hotAt = sharedBloom;
-    }
-
-    const pointStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-    const frost = frostEls[index];
-    const frostRgb = s > 0.55 ? "255,176,150" : north > 0.05 ? "226,138,118" : "164,202,218";
-    frost.setAttribute("points", pointStr);
-    frost.setAttribute("fill", `rgba(${frostRgb},0.9)`);
-    frost.setAttribute("opacity", (0.16 + s * 0.22).toFixed(3));
-    const seam = seamEls[index];
-    seam.setAttribute("points", pointStr);
-    seam.setAttribute("stroke-width", s > 0.55 ? "1.15" : "0.8");
-    seam.setAttribute("opacity", (0.28 + s * 0.22).toFixed(3));
-    const edge = edgeEls[index];
-    edge.setAttribute("points", pointStr);
-    edge.setAttribute("stroke-width", s > 0.55 ? "0.7" : "0.45");
-    edge.setAttribute("opacity", (0.55 + s * 0.35).toFixed(3));
-    edge.setAttribute("filter", "url(#rim)");
+    const [mx, my] = polar(th, CFG.markD);
+    cell.mark.style.left = `${mx.toFixed(1)}px`;
+    cell.mark.style.top = `${my.toFixed(1)}px`;
+    const far = clamp(2 - Math.abs(rd), 0, 1);
+    cell.mark.style.opacity = (far * lerp(0.78, 1, s)).toFixed(3);
+    cell.mark.classList.toggle("is-active", s > 0.6);
   });
-
-  if (hotAt) {
-    sheet.style.left = `${hotAt[0]}px`;
-    sheet.style.top = `${hotAt[1]}px`;
-  }
 }
 
 let last = performance.now();
