@@ -346,8 +346,6 @@ body[data-mode="preview"] .pill .ico-pause { display: block; }
   align-items: center;
   padding: 0 66px;
   background: linear-gradient(90deg, rgba(16, 10, 30, 0.7) 0%, rgba(16, 10, 30, 0.5) 52%, rgba(16, 10, 30, 0.12) 100%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.1);
-  backdrop-filter: blur(10px) saturate(1.1);
   transition: opacity 0.8s ease, visibility 0s linear 0.8s;
 }
 
@@ -432,6 +430,15 @@ body[data-mode="preview"] .pill .ico-pause { display: block; }
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.58);
 }
+
+body:not(.is-frozen) .dial,
+body:not(.is-frozen) .marks { transition: opacity 0.9s ease, filter 0.9s ease; }
+
+body:not(.is-frozen)[data-mode="intro"] .dial,
+body:not(.is-frozen)[data-mode="intro"] .marks { opacity: 0.4; filter: blur(7px); }
+
+body:not(.is-frozen) .hud { transition: opacity 0.6s ease; }
+body:not(.is-frozen)[data-mode="intro"] .hud { opacity: 0; }
 
 body.is-frozen .mode,
 body.is-frozen .caption,
