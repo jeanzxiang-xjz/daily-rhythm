@@ -1,74 +1,69 @@
-# Daily Rhythm: visual pass after the 18:49 rejection
+# Daily Rhythm: look pass after the 19:30 rejection
 
-Started from the 18:49 tree (HEAD `0e4400b`). Same repo, same branch, same interaction and audio code. This is not a 1:1 match; the remaining gaps are listed below.
+Baseline: the 19:30 tree (commit `c53a66d`, identical to the attached zip). Same repo, branch, interaction and audio code. The geometry and the 14:32 alignment were accepted and are unchanged. This is not a 1:1 match; the remaining gaps are listed below.
 
-## The main finding: the 18:49 geometry did not match the source frames
+## What was kept
 
-Before touching colour I measured the source stills instead of tuning against the old build. The 18:49 baseline (`cx 1143, cy 1016, r 618, petalOut 617, petalIn 148`) is wrong in ways no amount of glass work could fix.
+- CFG geometry as accepted: `cx 1062.5, cy 959.7, r 512.4, labelR 610, dIn 124, dOut 366, dOutActive 381.5, sideDeg 21.9, gap 4.5, filletIn 28, filletOut 76`. None of these numbers changed. The cells still stop at r about 381 and the ring is at 512, so about 130 px of open glass remains between them.
+- The main 15:00 comparison is `?hour=14.533`. `?hour=15` is kept only as an on-the-hour control and is not judged against the source frame. The 08:00 source is about 8:05, so its numbers are only indicative.
+- Sleep (00 to 03) never faces the camera in the clip. Its name is inferred.
+- The 「暂停」 control in the source frames is the player UI and is not part of this page.
 
-| | Source (measured) | 18:49 build |
-| --- | --- | --- |
-| Ring centre | (1062.5, 959.7) | (1143, 1016) |
-| Ring radius | 512.4 (circle fit on both the 10:00 and 15:00 frames, max residual 1.5 px) | 618 |
-| Current-hour tick | y = 960 (the ring centre height) | y = 1016 |
-| Cells | eight rounded trapezoids, radial span about 124 to 366 (active about 381) | wedges filling the ring out to 617 |
-| Gap between ring and cells | about 130 px of open glass | none |
-| Current numeral | solid white, about 38 px digits, centred on r = 610 | 46 px, peach, glowing |
-| Other numerals | tangential: rotation = 15 degrees x hours from now, same radius | damped rotation |
-| Ticks | hour 35 px, half-hour 20 px, quarter 13 px | 15 px / 7 px |
+## What changed versus 19:30
 
-This contradicts the earlier direction that the cells should reach the ring. I changed the geometry anyway because the measurements are unambiguous, and I am saying so here rather than burying it. The 18:49 geometry is still in git history at `0e4400b`.
+### 1. Cell silhouettes and edges
 
-Two other things the frames show:
+- Corners are now cubic curves whose tangents follow the (slightly bulged) edges, so there are no kinks. The 19:30 shapes used quadratic corners, which are pointier than a circular fillet.
+- New shape parameters (CFG block below): `cornerK 0.5` rounds the corners further than the quadratic did; `bulgeOut 9` and `bulgeSkew 0.45` push the outer-edge bulge toward one side; `radiusSkew 0.14` makes the corner radii unequal (larger on the lower outer corner, smaller on the upper one, as in the Focus and Stress cells). The listed fillet values are untouched; the extra roundness comes from these new parameters.
+- The crisp hairline outline is gone. The edge is now a 2.6 px stroke blurred by 2.1 px at low opacity, so it reads as a soft seam inside the glass. The inner rim glow is narrower (30 px stroke, blur 7) and weaker on the upper cells.
+- Far cells melt: each cell group gets a blur that grows with its distance from the active cell (0.25 px at the active cell, about 1.65 px at two steps on the upper side), and their rim and seam fade. The lower, milky-blue cells keep a visible light rim and blur less, because in the source frames they stay readable by their rim.
 
-- The 15:00 reference is not at 15:00. Its hour ticks sit at 173 and 188 degrees, so it was captured at about 14:32. The HUD and the state follow the rounded hour (14.5 flips to Stress). The 10:00 and 18:00 frames are exactly on the tick. The 08:00 frame is about 8:05.
-- At 14:32 the cell wheel is exactly half a step between settled positions. The source keeps the active cell at 180 degrees at rest and turns the wheel in an eased move around each state change.
+### 2. Active cell as volume light
 
-## What changed
+- Inside the active cell there is now a radial milky-peach core (cream peach, centred toward the outer side of the cell and fading toward the hub), clipped to the cell. It scales with how active the cell is, so it hands over smoothly during the turn.
+- Behind the cells there is a soft peach spill (a 330 px radial gradient, clipped to the ring) that lifts the hub and the gaps while the cell is active. I turned both down after a first pass (core 0.62, spill 0.8) turned the lower neighbour pink-white instead of milky blue and put the cell centre about 20 levels above the source.
+- Rim glow on the active cell is stronger than on the others.
+- It stays warm peach: the core colour is (255,222,204) at a peak alpha of 0.62 times `coreGain 0.26`, not the 17:51 orange and not the 18:39 white. Measured along the axis of the active cell on the 10:00 frame, the source is (217,163,154) at the centre and (225,169,159) a little further out; this build is (226,175,164) and (231,183,172). That is about 9 to 12 levels brighter than the source in the core, deliberately, and still clearly peach (R minus B stays near 60).
+- One thing I did not follow literally. The source frames show the upper neighbour (Energy at 10:00) getting darker toward its contact edge with the active cell: (138,81,76) at x 780, y 805 against (180,114,105) in the 19:30 build. Brightening that neighbour would move away from the source. Instead I added a contact shade on the upper neighbours (a gradient toward the edge that faces the active cell, `shadeGain 0.5`). It now measures (135,76,70) there, and the active cell reads as luminous partly by contrast. The gaps and the hub are the parts that pick up the light.
 
-- Ring, ticks, numerals and cells are refitted to the measurements above. See the CFG block.
-- The big callout is gone. The source has no separate big hour; the current numeral is the dial label, scaled up and set in white.
-- Numeral alpha, tick alpha and ring alpha follow curves measured from the frames (for example, hour-tick alpha 1.0, 0.91, 0.69, 0.52, 0.39, 0.27 at 0 to 5 hours away; ring alpha falls from 0.72 at the tick to 0.2 at the top and bottom).
-- The cells are no longer clipped divs with per-cell gradients. They are SVG shapes with a translucent tint chosen by screen angle (peach on top, near white-peach when active, nearly clear milky blue below), a soft inner rim glow and a faint hairline. The disc under them is a radial colour field, so there is only one sheet of glass and no step at the seams.
-- Cell state follows the rounded hour, and the wheel turns in an eased one-hour window around each state change. At rest the active cell sits on the 180 degree line, as in the frames.
-- Icons are thinner (2 px strokes). Calm and Burnout were redrawn closer to the source. Far cells (two or more steps away) hide their labels, as in the frames.
+### 3. Left shaft and lower-left fog as their own layers
 
-Items from the review:
+- Two new canvas layers sit above the sky and below the dial: `#shaft` (the peach shaft) and `#fog` (the lower-left fog plus a bloom that hugs the ring). They are blended additively (`mix-blend-mode: plus-lighter`) and are masked off inside the ring, where the disc takes over.
+- Parameters live in `bg.js` as `LAYERS`: three anisotropic gaussian components for the shaft, two for the fog, and one angular bloom that decays outward from the ring. I fitted them (non-negative least squares with a coarse base, then bounded nonlinear refinement of the blob geometry) to the four source frames outside the ring, with ticks, numerals and the HUD masked out.
+- The sampled mesh in `bg.js` was regenerated after the layers were subtracted, so it now only carries the broad blue-to-brown atmosphere and no longer carries the shaft or fog. Mesh plus layers reproduces the median of the four frames outside the ring to about 1.3 levels (mean absolute, left strip).
+- What the fit says about the shaft, which differs from the brief in one detail: in the source the peach peaks just below the tick line (about 50 to 70 px below y = 960, at 9:30 to 9:00 on the 10:00 frame), then fades leftward over about 250 px with a softer upper edge and a firmer lower edge. It does not peak exactly on the tick. I kept the measured placement. I tried adding an authored narrow streak exactly on the tick, saw it did not match the frames, and removed it.
+- The fog has a lit horizontal bank below the ring and a haze lower left; the bloom adds the milky glow around the ring at 215 degrees.
+- I also corrected the disc table (`DISC`) against the frames in two places: the outer bins (395 to 500 px from the centre), where the band inside the ring had been 6 to 14 levels too bright and is now within about 1 to 3, and the bins under the non-active cell axes (150 to 350 px), by the median error at the cell bodies. The active axis (180 degrees) was deliberately not corrected, so the brighter core is not cancelled. These corrections are fitted to the same frames, so the match they produce is by construction.
 
-1. Seams and Focus. Cells now have real gaps like the source, and the colour field under them is continuous. At 14:32 the lower Focus cell measures (198,216,227) against (196,214,225) in the source: milky, not a darker blue block. Cell hairlines are much weaker than before (opacity 0.12 to 0.28 on the upper and active cells, about 0.2 on the lower ones).
-2. Active light. The active cell is a near-white peach tint over a peach disc with a soft inner rim; it brightens its neighbours through the shared disc. There is no separate flat glow layer any more.
-3. Left light and fog. The source has a wide, soft peach band to the left of the tick and a milky lilac fog below it, not a halo on the numeral. Both come from the background field now.
-4. Numerals. Measured, the current numeral in the source is solid white and crisp, not peach or melted. I matched that and fixed the label curve; they no longer pop at 0.55 hours.
-5. Icons. Thinner and softer. They are still line icons, because the source icons are line icons.
+### Items 4 and 5
 
-## Measured against the source (14:32 frame, median-filtered, text removed)
+- Not worked on. Ticks and the current hour were already close. Icons are unchanged.
+- Small free change: the ring's inner glow was cut to about half strength, because it was part of the over-bright band above.
 
-| Sample | Source | Recreation |
-| --- | --- | --- |
-| Stress cell (157.5 deg, 268 px out) | 198,129,120 | 194,134,125 |
-| Energy cell (202.5 deg) | 209,184,188 | 210,184,183 |
-| Focus cell (247.5 deg) | 196,214,225 | 198,216,227 |
-| Burnout cell (112.5 deg) | 161,94,84 | 162,97,90 |
-| Hub | 217,173,171 | 219,174,173 |
-| Left shaft (440,1100) | 177,127,130 | 173,128,131 |
-| Lower-left fog (440,1300) | 119,125,151 | 125,128,152 |
-| Upper atmosphere (380,500) | 84,62,65 | 83,62,65 |
-| Corner (30,1800) | 26,51,81 | 26,53,83 |
+## Measured against the source
 
-Mean absolute difference per channel over a 6 px box downsample, 0 to 255: full frame 3.7 to 4.3, left sky about 2, ring and numerals about 7, cells about 10, HUD text about 10.
+Mean absolute difference per pixel, 0 to 255, over full-resolution frames, 19:30 baseline then this build. "Shaft" is x 150 to 500, y 880 to 1180; "fog" is x 100 to 700, y 1250 to 1550 outside the ring; "cells" is r 124 to 380 inside the ring. The 15:00 frame uses `?hour=14.533`.
 
-Read these numbers with care. The background field and the disc under the cells are sampled from the same reference frames, so the match in those regions is by construction, not an independent test. The independent checks are the ring fit, the tick and label geometry, and the cell outlines, which I fitted to edge maps.
+| Frame | Full | Left sky | Shaft | Fog | Cells |
+| --- | --- | --- | --- | --- | --- |
+| 08:00 (source about 8:05) | 4.82 to 4.12 | 2.10 to 1.90 | 6.30 to 4.84 | 2.36 to 2.61 | 12.62 to 9.81 |
+| 10:00 | 4.73 to 3.89 | 2.29 to 2.12 | 3.99 to 3.21 | 2.70 to 2.28 | 12.62 to 9.84 |
+| 15:00 at 14.533 | 4.20 to 3.53 | 1.80 to 1.59 | 4.33 to 2.91 | 2.04 to 1.92 | 11.03 to 9.34 |
+| 18:00 | 4.51 to 3.72 | 1.97 to 1.79 | 3.99 to 2.95 | 2.31 to 2.01 | 12.48 to 9.75 |
+
+Read these with care. The mesh, the layers and the disc are all fitted to the same four source frames, so the background figures (left sky, shaft, fog) are by construction and are not an independent test. The cells are still the largest error, because their interior texture and rim detail are not reproduced. Part of the drop in the cell figure comes from the disc-table correction described above, so it is not evidence that the silhouettes improved. I did not run an independent silhouette-distance measurement this pass; the silhouette changes were judged by eye against the crops.
 
 ## Still short of the source
 
-- Cell silhouettes. They are rounded trapezoids built from quadratic fillets. The source cells are a little rounder and not perfectly symmetric (the upper Energy and Calm cells have a blobbier outer corner). My edge-map fit was not stable enough to claim a better match.
-- Rim light. The source rim is a soft pink-white glow that is strongest on the lower edges of the upper cells. Mine is a uniform blurred stroke, slightly whiter on the upper cells at full resolution.
-- Icons. Wind, leaf, eye and pulse are the earlier drawings with thinner strokes. The source glyphs differ in detail. Sleep is not visible in the clip and its name is inferred.
-- Background. It is a mesh gradient (10 x 17 nodes) sampled from the frames, plus a per-angle colour table for the disc. It does not change with the hour, because the four frames show the same background. Anything outside those hours is untested.
-- HUD text. Same position and size; the source has slightly different letterforms and spacing.
-- Motion. The one-hour eased turn is my reading of one in-between frame (14:32). The true timing curve is not observable from stills.
-- Grain. The source is smoother; I kept a very light grain.
-- The 「暂停」 / 「自动播放」 control in the source frames is the Xiaohongshu player. It is not part of this page.
+- Cell silhouettes. Rounder and now asymmetric, but still hand-tuned rounded trapezoids. The asymmetry direction was read off the 10:00 and 14:32 crops and is not a fit. The source outlines are a little more irregular.
+- Active cell interior. The source is a peach interior with a pale rim and a flatter centre. Mine has a brighter core, which is what was asked for, and it is about 10 levels paler in the middle than the source.
+- Lower cells. The source Focus cell at 14:32 is bluer and more distinct against a purple-grey disc. Mine is pale against a paler disc, so it reads as less defined. At 10:00 the lower neighbour is about 8 to 10 levels less blue in G and B than the source.
+- Rims. The source rim is brighter and slightly crisper on the active cell and the lower cells than mine; the softening may have gone a little too far there. The difference maps show a thin brighter outline in the source.
+- Shaft and fog. Close in value, but gaussian components cannot reproduce the sharper lower edge of the source shaft or the cloud-bank edge of the fog. Both are static; the source shows the same background in all four frames, so nothing was observed to move.
+- Icons. Wind, leaf, eye and pulse are earlier drawings. Sleep is not visible in the clip and its name is inferred.
+- Background. Static across hours; hours other than 08, 10, 14:32 and 18 are untested.
+- HUD text letterforms, the eased-turn timing (inferred from one frame), and the light grain are as before.
+- Ring line. The source line is slightly brighter and crisper than mine.
 
 ## CFG
 
@@ -78,11 +73,15 @@ const CFG = {
   dIn: 124, dOut: 366, dOutActive: 381.5,
   sideDeg: 21.9, gap: 4.5,
   filletIn: 28, filletOut: 76,
-  bulgeSide: 4, bulgeOut: 7, bulgeIn: 2,
+  bulgeSide: 4, bulgeOut: 9, bulgeIn: 2,
+  cornerK: 0.5, bulgeSkew: 0.45, radiusSkew: 0.14,
+  coreGain: 0.26, spillGain: 0.3, shadeGain: 0.5,
   markD: 268, turnShift: 0.03,
   hoursPerSecond: 1 / 1.85,
 };
 ```
+
+`bulgeOut` went from 7 to 9. `cornerK`, `bulgeSkew`, `radiusSkew`, `coreGain`, `spillGain` and `shadeGain` are new. Nothing in the accepted list changed.
 
 ## How to preview
 
@@ -96,15 +95,15 @@ Stills:
 
 - http://127.0.0.1:4173/?hour=8&still=1
 - http://127.0.0.1:4173/?hour=10&still=1
-- http://127.0.0.1:4173/?hour=15&still=1
+- http://127.0.0.1:4173/?hour=14.533&still=1 (the 15:00 reference was captured at about 14:32)
 - http://127.0.0.1:4173/?hour=18&still=1
-- http://127.0.0.1:4173/?hour=14.533&still=1 is the like-for-like frame for the 15:00 reference (the wheel was at 14:32 when it was captured).
+- http://127.0.0.1:4173/?hour=15&still=1 (on-the-hour control only)
 
-Motion: open http://127.0.0.1:4173 with no query. The wheel advances about one hour every 1.85 seconds and loops. The first click or tap starts the ambient loop. The next click pauses the wheel. Drag or scroll scrubs. Arrow keys nudge the hour. Space toggles play. None of that changed.
+Motion: open http://127.0.0.1:4173 with no query. About one hour every 1.85 seconds. First click starts the sound, the next click pauses, drag or scroll scrubs, arrow keys nudge, Space toggles. None of that changed. I loaded the motion page headless and found no script errors; I did not retest scrubbing by hand this pass.
 
 ## Files
 
-- `artifacts/08-side.jpg`, `10-side.jpg`, `15-side.jpg`, `18-side.jpg`: source on the left, this recreation on the right. `15-side.jpg` uses `?hour=14.533`; `15-side-hour15.jpg` uses the plain `?hour=15`.
+- `artifacts/08-side.jpg`, `10-side.jpg`, `15-side.jpg`, `18-side.jpg`: source left, recreation right. `15-side.jpg` uses `?hour=14.533`; `15-side-hour15.jpg` is the plain `?hour=15` control.
 - `artifacts/08-ours.jpg` to `18-ours.jpg`: recreation frames at 1080 x 1920.
 - `artifacts/daily-rhythm.zip`: the site (`index.html`, `styles.css`, `app.js`, `bg.js`, `README.md`, `grain.png`, `audio/`, `fonts/`).
 - The same sheets, plus 11:00, are under `comparisons/`.

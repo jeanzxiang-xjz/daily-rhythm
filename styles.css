@@ -51,7 +51,7 @@ body {
   background: #1a3348;
 }
 
-.sky, .grain, .dial, .marks, .hud {
+.sky, .light, .grain, .dial, .marks, .hud {
   position: absolute;
 }
 
@@ -62,6 +62,17 @@ body {
   height: 1920px;
   filter: blur(2px);
   transform: scale(1.01);
+}
+
+.light {
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1920px;
+  filter: blur(3px);
+  transform: scale(1.01);
+  mix-blend-mode: plus-lighter;
+  pointer-events: none;
 }
 
 .grain {

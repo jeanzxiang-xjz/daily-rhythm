@@ -50,8 +50,10 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-This pass refitted the wheel to measurements of the source frames: ring centre (1062.5, 959.7), radius 512.4, cells spanning about 124 to 366 px from the centre, tangential numerals and the three tick lengths. The 18:49 build used a larger ring and wedge-shaped cells, which the measurements do not support. It is not a 1:1 match. What matches, what does not, and the numbers are in `artifacts/REPORT.md`.
+The wheel is fitted to measurements of the source frames: ring centre (1062.5, 959.7), radius 512.4, cells spanning about 124 to 366 px from the centre, tangential numerals and the three tick lengths. The latest pass rounded and skewed the cell silhouettes, softened the rims into seams, added a milky-peach core and a contact shade on the cells next to the active one, and built the left peach shaft and the lower-left fog as separate light layers (`LAYERS` in `bg.js`, painted onto the `#shaft` and `#fog` canvases). It is not a 1:1 match. What matches, what does not, and the numbers are in `artifacts/REPORT.md`.
 
-The background is a mesh gradient sampled from the reference frames (`bg.js`), not an image and not procedurally invented. It does not change with the hour.
+The background mesh, the shaft and fog layers and the disc colour table in `bg.js` are fitted to the same four reference frames. They are gradient models, not images, but the match in those regions is by construction. The background does not change with the hour.
+
+The 15:00 reference frame was captured at about 14:32, so compare it with `?hour=14.533&still=1`. `?hour=15` is only an on-the-hour control.
 
 Sleep (00–03) never faces the camera in the source clip. The name on that cell is inferred.

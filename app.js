@@ -17,8 +17,14 @@ const CFG = {
   filletIn: 28,
   filletOut: 76,
   bulgeSide: 4,
-  bulgeOut: 7,
+  bulgeOut: 9,
   bulgeIn: 2,
+  cornerK: 0.5,
+  bulgeSkew: 0.45,
+  radiusSkew: 0.14,
+  coreGain: 0.26,
+  spillGain: 0.3,
+  shadeGain: 0.5,
   markD: 268,
   turnShift: 0.03,
   hoursPerSecond: 1 / 1.85,
@@ -189,6 +195,64 @@ function paintSky() {
 }
 paintSky();
 
+function gaussAt(b, x, y) {
+  const c = Math.cos(b.rot);
+  const s = Math.sin(b.rot);
+  const u = ((x - b.x) * c + (y - b.y) * s) / b.sx;
+  const v = (-(x - b.x) * s + (y - b.y) * c) / b.sy;
+  return Math.exp(-0.5 * Math.pow(u * u + v * v, b.q / 2));
+}
+function bloomAt(b, x, y) {
+  const r = Math.hypot(x - CFG.cx, y - CFG.cy);
+  if (r <= CFG.r) return 0;
+  let theta = (Math.atan2(CFG.cy - y, x - CFG.cx) * 180) / Math.PI;
+  if (theta < 0) theta += 360;
+  const d = ((((theta - b.deg) % 360) + 540) % 360) - 180;
+  return Math.exp(-0.5 * (d / b.spread) ** 2) * Math.exp(-(r - CFG.r) / b.reach);
+}
+function paintLight(canvas, blobs, bloom) {
+  const W = 270;
+  const H = 480;
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  const img = g.createImageData(W, H);
+  const k = 1080 / W;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const x = (i + 0.5) * k;
+      const y = (j + 0.5) * k;
+      const r = Math.hypot(x - CFG.cx, y - CFG.cy);
+      const outside = smooth((r - (CFG.r - 3)) / 12);
+      let R = 0;
+      let G = 0;
+      let B = 0;
+      if (outside > 0) {
+        for (const b of blobs) {
+          const a = gaussAt(b, x, y);
+          R += a * b.rgb[0];
+          G += a * b.rgb[1];
+          B += a * b.rgb[2];
+        }
+        if (bloom) {
+          const a = bloomAt(bloom, x, y);
+          R += a * bloom.rgb[0];
+          G += a * bloom.rgb[1];
+          B += a * bloom.rgb[2];
+        }
+      }
+      const p = (j * W + i) * 4;
+      img.data[p] = clamp(R * outside, 0, 255);
+      img.data[p + 1] = clamp(G * outside, 0, 255);
+      img.data[p + 2] = clamp(B * outside, 0, 255);
+      img.data[p + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+paintLight(document.getElementById("shaft"), LAYERS.shaft, null);
+paintLight(document.getElementById("fog"), LAYERS.fog, LAYERS.bloom);
+
 /* ---------- SVG scaffolding ---------- */
 
 const NS = "http://www.w3.org/2000/svg";
@@ -210,9 +274,10 @@ function wideBlur(id, std) {
 
 const defs = svgEl("defs");
 defs.append(
-  blurFilter("glowRim", 8),
+  blurFilter("glowRim", 7),
   blurFilter("glowRing", 14),
   blurFilter("hairline", 0.9),
+  blurFilter("seam", 2.1),
   wideBlur("tickSoft", 0.55),
   blurFilter("tickGlow", 2.2),
 );
@@ -220,11 +285,12 @@ const ringClip = svgEl("clipPath", { id: "ringClip" });
 ringClip.append(svgEl("circle", { cx: CFG.cx, cy: CFG.cy, r: CFG.r }));
 defs.append(ringClip);
 
+const spillLayer = svgEl("g", { "clip-path": "url(#ringClip)" });
 const cellLayer = svgEl("g");
 const ringLayer = svgEl("g");
 const tickLayer = svgEl("g", { filter: "url(#tickSoft)" });
 const labelLayer = svgEl("g");
-dial.append(defs, cellLayer, ringLayer, tickLayer, labelLayer);
+dial.append(defs, spillLayer, cellLayer, ringLayer, tickLayer, labelLayer);
 
 const ringGlowWrap = svgEl("g", { "clip-path": "url(#ringClip)" });
 const ringGlow = svgEl("g", { filter: "url(#glowRing)" });
@@ -257,7 +323,7 @@ for (let a = 76; a < 284; a += 2) {
       fill: "none",
       stroke: "rgb(255,236,230)",
       "stroke-width": 44,
-      opacity: (0.2 * fade).toFixed(3),
+      opacity: (0.09 * fade).toFixed(3),
     }),
   );
 }
@@ -314,8 +380,13 @@ function cellPath(thetaDeg, dOut) {
   const wIn = half(dIn);
   const wOut = half(dOut);
   const corners = [P(dIn, -wIn), P(dOut, -wOut), P(dOut, wOut), P(dIn, wIn)];
-  const radius = [CFG.filletIn, CFG.filletOut, CFG.filletOut, CFG.filletIn];
-  const bulge = [CFG.bulgeSide, CFG.bulgeOut, CFG.bulgeSide, CFG.bulgeIn];
+  const sk = CFG.radiusSkew;
+  const radius = [
+    CFG.filletIn * (1 + sk),
+    CFG.filletOut * (1 + sk),
+    CFG.filletOut * (1 - sk),
+    CFG.filletIn * (1 - sk),
+  ];
   const cen = [
     corners.reduce((s, p) => s + p[0], 0) / 4,
     corners.reduce((s, p) => s + p[1], 0) / 4,
@@ -335,7 +406,15 @@ function cellPath(thetaDeg, dOut) {
     B.push([c[0] + (toNext[0] / ln) * f, c[1] + (toNext[1] / ln) * f]);
   }
   const fmt = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-  let d = `M${fmt(B[0])}`;
+  const kc = CFG.cornerK;
+  const sq = CFG.bulgeSkew;
+  const bulge = [
+    [CFG.bulgeSide * (1 - sq), CFG.bulgeSide * (1 - sq)],
+    [CFG.bulgeOut * (1 + sq), CFG.bulgeOut * (1 - sq)],
+    [CFG.bulgeSide * (1 + sq), CFG.bulgeSide * (1 + sq)],
+    [CFG.bulgeIn, CFG.bulgeIn],
+  ];
+  const edges = [];
   for (let e = 0; e < 4; e++) {
     const from = B[e];
     const to = A[(e + 1) % 4];
@@ -345,10 +424,32 @@ function cellPath(thetaDeg, dOut) {
     const nl = Math.hypot(nx, ny);
     nx /= nl;
     ny /= nl;
-    const k = bulge[e] * 2;
-    const ctrl = [mid[0] + nx * k, mid[1] + ny * k];
+    const along = [(to[0] - from[0]) / 3, (to[1] - from[1]) / 3];
+    const [b1, b2] = bulge[e].map((v) => v * 1.33);
+    edges.push({
+      from,
+      to,
+      c1: [from[0] + along[0] + nx * b1, from[1] + along[1] + ny * b1],
+      c2: [to[0] - along[0] + nx * b2, to[1] - along[1] + ny * b2],
+    });
+  }
+  const unit = (p, q) => {
+    const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+    return [(p[0] - q[0]) / l, (p[1] - q[1]) / l];
+  };
+  let d = `M${fmt(B[0])}`;
+  for (let e = 0; e < 4; e++) {
+    const ed = edges[e];
     const next = (e + 1) % 4;
-    d += ` Q${fmt(ctrl)} ${fmt(to)} Q${fmt(corners[next])} ${fmt(B[next])}`;
+    const corner = corners[next];
+    const nb = B[next];
+    const tIn = unit(ed.to, ed.c2);
+    const tOut = unit(edges[next].from, edges[next].c1);
+    const lIn = Math.hypot(corner[0] - ed.to[0], corner[1] - ed.to[1]) * kc;
+    const lOut = Math.hypot(corner[0] - nb[0], corner[1] - nb[1]) * kc;
+    const k1 = [ed.to[0] + tIn[0] * lIn, ed.to[1] + tIn[1] * lIn];
+    const k2 = [nb[0] + tOut[0] * lOut, nb[1] + tOut[1] * lOut];
+    d += ` C${fmt(ed.c1)} ${fmt(ed.c2)} ${fmt(ed.to)} C${fmt(k1)} ${fmt(k2)} ${fmt(nb)}`;
   }
   return `${d}Z`;
 }
@@ -380,18 +481,52 @@ function glassAt(th) {
   };
 }
 
+function radialGradient(id, stops) {
+  const g = svgEl("radialGradient", { id, gradientUnits: "userSpaceOnUse", cx: 0, cy: 0, r: 100 });
+  stops.forEach(([o, c, a]) => g.append(svgEl("stop", { offset: o, "stop-color": c, "stop-opacity": a })));
+  defs.append(g);
+  return g;
+}
+
 const cells = STATES.map((state, i) => {
   const clip = svgEl("clipPath", { id: `cellClip${i}` });
   const clipPath = svgEl("path");
   clip.append(clipPath);
   defs.append(clip);
-  const g = svgEl("g");
+
+  const soft = svgEl("filter", { id: `cellSoft${i}`, x: "-10%", y: "-10%", width: "120%", height: "120%" });
+  const softBlur = svgEl("feGaussianBlur", { stdDeviation: "0" });
+  soft.append(softBlur);
+  defs.append(soft);
+
+  const coreGrad = radialGradient(`cellCore${i}`, [
+    [0, "rgb(255,222,204)", 0.62],
+    [0.55, "rgb(255,208,188)", 0.24],
+    [1, "rgb(255,190,170)", 0],
+  ]);
+  const spillGrad = radialGradient(`cellSpill${i}`, [
+    [0, "rgb(255,186,160)", 0.3],
+    [0.5, "rgb(255,176,152)", 0.13],
+    [1, "rgb(255,170,148)", 0],
+  ]);
+  const shadeGrad = svgEl("linearGradient", { id: `cellShade${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0], [0.5, 0], [1, 1]].forEach(([o, a]) => shadeGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(70,24,24)", "stop-opacity": a })));
+  defs.append(shadeGrad);
+  const spill = svgEl("circle", { fill: `url(#cellSpill${i})`, r: 100 });
+  spillLayer.append(spill);
+
+  const g = svgEl("g", { filter: `url(#cellSoft${i})` });
   const fill = svgEl("path");
+  const coreWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
+  const core = svgEl("circle", { fill: `url(#cellCore${i})` });
+  coreWrap.append(core);
+  const shade = svgEl("path", { fill: `url(#cellShade${i})` });
+  coreWrap.append(shade);
   const glowWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
   const glow = svgEl("path", {
     fill: "none",
     stroke: "rgb(255,240,236)",
-    "stroke-width": 40,
+    "stroke-width": 30,
     "stroke-linejoin": "round",
     filter: "url(#glowRim)",
   });
@@ -399,18 +534,18 @@ const cells = STATES.map((state, i) => {
   const edge = svgEl("path", {
     fill: "none",
     stroke: "white",
-    "stroke-width": 1.8,
+    "stroke-width": 2.6,
     "stroke-linejoin": "round",
-    filter: "url(#hairline)",
+    filter: "url(#seam)",
   });
-  g.append(fill, glowWrap, edge);
+  g.append(fill, coreWrap, glowWrap, edge);
   cellLayer.append(g);
 
   const mark = document.createElement("div");
   mark.className = "mark";
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   marksEl.append(mark);
-  return { state, g, fill, glow, edge, clipPath, mark };
+  return { state, g, fill, glow, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad };
 });
 
 /* ---------- Per-frame ---------- */
@@ -484,8 +619,47 @@ function render(current) {
     const gl = glassAt(th);
     cell.fill.setAttribute("fill", `rgb(${gl.rgb.map((v) => v.toFixed(0)).join(",")})`);
     cell.fill.setAttribute("fill-opacity", gl.a.toFixed(3));
-    cell.glow.setAttribute("opacity", gl.rim.toFixed(3));
-    cell.edge.setAttribute("opacity", gl.edge.toFixed(3));
+
+    const dist = Math.abs(rd);
+    const upper = th < 180 ? 1 : 0.45;
+    const melt = 1 - 0.45 * upper * clamp(dist - 1, 0, 1);
+    cell.softBlur.setAttribute("stdDeviation", (0.25 + 0.7 * upper * clamp(dist, 0, 2)).toFixed(2));
+    cell.glow.setAttribute("opacity", (gl.rim * lerp(th > 180 ? 0.95 : 0.62, 1, s) * melt).toFixed(3));
+    cell.edge.setAttribute("opacity", (gl.edge * (th > 180 ? 0.95 : 0.55) * melt).toFixed(3));
+
+    const u = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
+    const [cx0, cy0] = [CFG.cx + u[0] * 322, CFG.cy + u[1] * 322];
+    cell.coreGrad.setAttribute("cx", cx0.toFixed(1));
+    cell.coreGrad.setAttribute("cy", cy0.toFixed(1));
+    cell.coreGrad.setAttribute("r", "150");
+    cell.core.setAttribute("cx", cx0.toFixed(1));
+    cell.core.setAttribute("cy", cy0.toFixed(1));
+    cell.core.setAttribute("r", "150");
+    cell.core.setAttribute("opacity", (CFG.coreGain * s).toFixed(3));
+
+    // Upper neighbours of the active cell darken toward the contact edge, as in the source frames.
+    const thr = (th * Math.PI) / 180;
+    const vv = [Math.sin(thr), Math.cos(thr)];
+    const dmid = (CFG.dIn + dOut) / 2;
+    const half = dmid * TAN_HALF - CFG.gap / COS_HALF;
+    const mx0 = CFG.cx + u[0] * dmid;
+    const my0 = CFG.cy + u[1] * dmid;
+    cell.shadeGrad.setAttribute("x1", (mx0 - vv[0] * half * 0.1).toFixed(1));
+    cell.shadeGrad.setAttribute("y1", (my0 - vv[1] * half * 0.1).toFixed(1));
+    cell.shadeGrad.setAttribute("x2", (mx0 - vv[0] * half * 1.05).toFixed(1));
+    cell.shadeGrad.setAttribute("y2", (my0 - vv[1] * half * 1.05).toFixed(1));
+    cell.shade.setAttribute("d", d);
+    const shadeK = th < 180 ? clamp(1.25 - Math.abs(rd - 1) * 1.6, 0, 1) : 0;
+    cell.shade.setAttribute("opacity", (CFG.shadeGain * shadeK).toFixed(3));
+
+    const [sx0, sy0] = [CFG.cx + u[0] * 262, CFG.cy + u[1] * 262];
+    cell.spillGrad.setAttribute("cx", sx0.toFixed(1));
+    cell.spillGrad.setAttribute("cy", sy0.toFixed(1));
+    cell.spillGrad.setAttribute("r", "330");
+    cell.spill.setAttribute("cx", sx0.toFixed(1));
+    cell.spill.setAttribute("cy", sy0.toFixed(1));
+    cell.spill.setAttribute("r", "330");
+    cell.spill.setAttribute("opacity", (CFG.spillGain * s).toFixed(3));
 
     const [mx, my] = polar(th, CFG.markD);
     cell.mark.style.left = `${mx.toFixed(1)}px`;
