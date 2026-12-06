@@ -1,27 +1,29 @@
-# Daily Rhythm — visual pass after the 17:51 rejection
+# Daily Rhythm — visual pass after the 18:39 rejection
 
-Started from the rejected tree: ring `r` 618, `petalOut` 617, `petalIn` 228, `halfOuter` 22.8, `halfInner` 23.0, fillet 44. Not a rewrite. Not a 1:1 match.
+Started from the rejected tree: ring `r` 618, `petalOut` 617, `petalIn` 186, `halfOuter` 22.8, `halfInner` 23.0, fillet 44, `labelR` 634. Not a rewrite. Not a 1:1 match.
+
+The 18:39 sheet had gone gray-white. At 15:00 the source keeps Focus milky-blue and Energy a peach-to-blue transition. That zoning is what this pass put back, on the same shared glass.
 
 ## What changed
 
-The cells were separate clipped panes. Each one had its own backdrop blur and its own orange or blue fill, so the seam was a hard color step and the hub was a dark star of sky. That is what this pass changed.
+- Every cell now paints the same stage-space gradient: peach at the top of the wheel, a warm middle, milky blue at the bottom. Because the gradient is shared, the color continues across the clip instead of restarting as a flat tile. A warm peach radial, centered on the active cell, sits on top of that and reaches into the neighbors. It is not the 17:51 orange slab and not the 18:39 white wash.
+- The glass bed under the cells is a light warm-to-cool tint instead of a white veil, so it no longer knocks the chroma out.
+- `petalIn` went from 186 to 148. The hub frost disc is larger, so the opening is smaller and softer.
+- The left light is an ellipse whose bright end sits on the current-hour tick and falls off to the left.
+- Lower-left fog is a darker blue volume, with milk in the core and a darker edge, instead of a pale flat wash. The upper sky is a richer dusty rose.
+- The big hour is lighter and blurred into the peach. Nearby tick labels stay under full white, and labels below the callout lose opacity in the fog.
+- Icon strokes went from 1.85 to 1.65, smaller, and more blurred.
 
-- `petalIn` went from 228 to 186, so the opening in the middle is smaller. A blurred glass disc sits under every cell, and a soft hub fill covers the center. The dark star is frost now.
-- Per-cell backdrop blur is off. The blur lives on that shared disc, so the wheel is one sheet with tints on top instead of eight frosted tiles.
-- The active fill is no longer a solid orange. It is a milky peach light, unclipped, so it crosses the active edge and tints the neighbors. The body of the cell stays translucent over the shared glass.
-- Edge strokes stay hairlines. The hard white ring stroke is thinner, and a blurred ring sits under it.
-- Lower-left fog is thicker than the rejected frame, and the peach volume to the left of the ring is denser. Dial labels near the callout are softer than full white. Labels on the lower arc lose opacity as they enter the fog. `labelR` moved from 640 to 634. The big hour has a glow so it sits in the light.
-- Icon strokes went from 2.35 back to 1.85, with a slight blur, so they sit lower in the glass.
-
-Outer arc, slot closure, and fillet are the same idea as the rejected build: `petalOut` 617, `halfOuter` 22.8, `halfInner` 23.0, fillet 44.
+`petalOut`, `halfOuter`, `halfInner`, and the fillet are unchanged.
 
 ## Still short of the source
 
-- The seams are lit hairlines, and you can still see the cells. In the source the color swims across the boundary and the line is finer. A wedge of the hub is still more open than the source opening.
-- The active light is milkier than the orange slab and still brighter and whiter than the source. The source glow looks like light inside the glass, with more peach in the body and a softer falloff.
-- The lower-left milk is thicker than the rejected frame and still lighter and smoother than the source. The left peach is denser and less shaped than the source shaft.
-- Near labels melt more than they did, and lower labels fade, but the curve still does not match the source. The big hour is softer and still crisper than the source numerals.
-- Icons are softer and still read as line icons.
+- At 15:00, Energy reads peach and Focus reads blue, but Focus is still darker and less milky than the source (about 158,177,188 against about 196,214,226). Energy is a little paler than the source peach. The transition across that seam is smoother than the gray sheet and still more of a step than the source.
+- The active light is warm peach and it tints the next cell. It is still flatter and darker than the source glow inside the glass.
+- The hub is smaller than 186 and still more open than the source. The seams are hairlines, and the cells are still visible.
+- The left shaft sits on the tick. It is less shaped than the source. The lower fog is darker than the white wash and still lighter in the corner than the source blue.
+- The big hour is softer and still crisper than the source. The tick fade still does not follow the source curve.
+- Icons are lower contrast and still read as line icons.
 - Sleep (00–03) never faces the camera in the clip. The name is inferred.
 
 The 「暂停」 / 「自动播放」 control in the source frames is the Xiaohongshu player. It is not part of this page.

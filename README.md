@@ -49,6 +49,6 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-The latest pass starts from the build reviewed at 17:51: ring 618, `petalOut` 617, `petalIn` 228, `halfOuter` 22.8, `halfInner` 23.0, fillet 44. It is not a 1:1 match. What moved, and what is still short, is in `artifacts/REPORT.md`.
+The latest pass starts from the build reviewed at 18:39: ring 618, `petalOut` 617, `petalIn` 186, `halfOuter` 22.8, `halfInner` 23.0, fillet 44, `labelR` 634. It is not a 1:1 match. What moved, and what is still short, is in `artifacts/REPORT.md`.
 
 Sleep (00–03) never faces the camera in the source clip. The name on that petal is inferred.
