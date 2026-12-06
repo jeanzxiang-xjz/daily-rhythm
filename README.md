@@ -49,10 +49,6 @@ Sleep is the one name that never turns to face the camera in the source clip. Th
 
 ## Gaps vs the source
 
-The shields now sit against the tick ring and the peach frost spills out of the active cell into its neighbors. What is still short of the stills:
+This pass started from the build reviewed at 17:32 (Asia/Shanghai): `petalOut` 613, `petalIn` 228, `halfOuter` 22.15, `halfInner` 18.8. It is not a 1:1 match. What moved, and what is still short, is in `artifacts/REPORT.md`.
 
-- The seams are thin and lit, but a little wider than the source hairline, especially toward the inner caps.
-- The photographed glass has a finer self-lit edge and more color swimming between cells. This pass is closer, and the blocks are still a bit more separate.
-- The left side carries peach light and milky blue fog. The source fog is thicker and less even.
-- Nearby dial labels are larger and tighter to the ring. Far labels still drop off a little faster than the stills.
-- Sleep (00–03) never faces the camera in the clip. The name is inferred.
+Sleep (00–03) never faces the camera in the source clip. The name on that petal is inferred.

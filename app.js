@@ -6,12 +6,12 @@ const CFG = {
   cx: 1143,
   cy: 1016,
   r: 618,
-  petalOut: 613,
+  petalOut: 617,
   petalIn: 228,
-  halfOuter: 22.15,
-  halfInner: 18.8,
+  halfOuter: 22.8,
+  halfInner: 23.0,
   petalShift: -0.15,
-  labelR: 644,
+  labelR: 640,
   tickMajor: 15,
   tickMinor: 7,
   hoursPerSecond: 1 / 1.85,
@@ -29,14 +29,14 @@ const STATES = [
 ];
 
 const ICONS = {
-  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
-  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
-  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
-  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
-  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(38 12 12)"><rect x="9.15" y="3.1" width="5.7" height="17.8" rx="2.85"/><path d="M9.15 8.15h5.7"/></g></svg>`,
-  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.05"/><path d="M7.1 12.2c1.45 1.9 3.05 2.75 4.9 2.75s3.45-.85 4.9-2.75"/><path d="M5.3 16.7c1.9 1.45 4.15 2.05 6.7 2.05s4.8-.6 6.7-2.05"/></svg>`,
-  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
-  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
+  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 12c2.1-3.7 5-5.6 8.8-5.6s6.7 1.9 8.8 5.6c-2.1 3.7-5 5.6-8.8 5.6s-6.7-1.9-8.8-5.6z"/><circle cx="12" cy="12" r="2.15" fill="currentColor" stroke="none"/></svg>`,
+  energy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-32 12 12)"><path d="M12 20.2S6.4 14.6 7.3 8.4C8.1 4.2 12 2.8 12 2.8s3.9 1.4 4.7 5.6c.9 6.2-4.7 11.8-4.7 11.8z"/><path d="M12 18.4c.15-3.1.9-5.7 2.5-8.2"/></g></svg>`,
+  breathe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h7.6"/><path d="M3 12h12.2a2.15 2.15 0 1 1-2 2.9"/><path d="M5.2 16.1h10.6a2.45 2.45 0 1 1-2.2 3.3"/></svg>`,
+  stress: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 13.2h5.1l2.1-5.6 3.3 9.2 2.5-3.6h6.2"/></svg>`,
+  burnout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(38 12 12)"><rect x="9.15" y="3.1" width="5.7" height="17.8" rx="2.85"/><path d="M9.15 8.15h5.7"/></g></svg>`,
+  calm: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.05"/><path d="M7.1 12.2c1.45 1.9 3.05 2.75 4.9 2.75s3.45-.85 4.9-2.75"/><path d="M5.3 16.7c1.9 1.45 4.15 2.05 6.7 2.05s4.8-.6 6.7-2.05"/></svg>`,
+  rest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 17.4h9.2a3.15 3.15 0 0 0 .35-6.28 4.35 4.35 0 0 0-8.35-1.35 2.85 2.85 0 0 0-1.2 7.63z"/></svg>`,
+  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 4.2a6.7 6.7 0 1 0 4.6 11.2A6.35 6.35 0 0 1 15.2 4.2z"/></svg>`,
 };
 
 const params = new URLSearchParams(location.search);
@@ -53,6 +53,7 @@ const sub = document.getElementById("sub");
 const sky = document.getElementById("sky");
 const bloom = document.getElementById("bloom");
 const bloomHot = document.getElementById("bloomHot");
+const sheet = document.getElementById("sheet");
 const bed = document.getElementById("bed");
 const hint = document.getElementById("hint");
 
@@ -105,25 +106,23 @@ function rangeText(state) {
 
 function lerp(a, b, t) { return a + (b - a) * t; }
 
-/** Fatter shield: broad outer arc against the ring, blunt inner cap. */
+/** Broad shield: outer arc flush with the ring, inner cap closed up, corners still round. */
 function petalPoints(midDeg) {
   const rOut = CFG.petalOut;
   const rIn = CFG.petalIn;
   const halfO = CFG.halfOuter;
   const halfI = CFG.halfInner;
-  const fillet = 64;
+  const fillet = 44;
   const deltaO = (fillet / rOut) * (180 / Math.PI);
   const deltaI = (fillet / rIn) * (180 / Math.PI) * 0.9;
   const pts = [];
-  const arcN = 14;
-  const cornerN = 7;
 
   function pushArc(a0, a1, radius, n) {
     for (let i = 0; i <= n; i++) pts.push(polar(a0 + (a1 - a0) * (i / n), radius));
   }
   function pushQuad(p0, c, p2, n) {
     for (let i = 1; i <= n; i++) {
-      const t = i / (n + 1);
+      const t = i / n;
       const u = 1 - t;
       pts.push([
         u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0],
@@ -136,23 +135,18 @@ function petalPoints(midDeg) {
   const o1 = midDeg + halfO - deltaO;
   const i0 = midDeg - halfI + deltaI;
   const i1 = midDeg + halfI - deltaI;
-  pushArc(o0, o1, rOut, arcN);
+  pushArc(o0, o1, rOut, 16);
 
-  const sideOutR = polar(midDeg + halfO, rOut);
-  const sideInR = polar(midDeg + halfI, rIn);
-  const bowR = polar(midDeg + (halfO + halfI) / 2 + 0.35, (rOut + rIn) / 2);
-  pushQuad(pts[pts.length - 1], sideOutR, bowR, cornerN);
+  const bowR = polar(midDeg + (halfO + halfI) / 2 + 0.2, (rOut + rIn) / 2);
+  pushQuad(pts[pts.length - 1], polar(midDeg + halfO, rOut), bowR, 8);
   pts.push(bowR);
-  pushQuad(bowR, sideInR, polar(i1, rIn), cornerN);
+  pushQuad(bowR, polar(midDeg + halfI, rIn), polar(i1, rIn), 8);
+  pushArc(i1, i0, rIn, 12);
 
-  pushArc(i1, i0, rIn, arcN);
-
-  const sideOutL = polar(midDeg - halfO, rOut);
-  const sideInL = polar(midDeg - halfI, rIn);
-  const bowL = polar(midDeg - (halfO + halfI) / 2 - 0.35, (rOut + rIn) / 2);
-  pushQuad(pts[pts.length - 1], sideInL, bowL, cornerN);
+  const bowL = polar(midDeg - (halfO + halfI) / 2 - 0.2, (rOut + rIn) / 2);
+  pushQuad(pts[pts.length - 1], polar(midDeg - halfI, rIn), bowL, 8);
   pts.push(bowL);
-  pushQuad(bowL, sideOutL, polar(o0, rOut), cornerN);
+  pushQuad(bowL, polar(midDeg - halfO, rOut), polar(o0, rOut), 8);
   return pts;
 }
 
@@ -162,16 +156,16 @@ function glassPaint(deg, s, bloomXY) {
   const cool = [168, 204, 222];
   const t = Math.max(0, Math.min(1, north * 0.58 + 0.38));
   let rgb = warm.map((c, i) => c * t + cool[i] * (1 - t));
-  const pull = 0.04 + s * 0.2;
-  const peachLift = [255, 178, 158];
-  rgb = rgb.map((c, i) => c + (255 - c) * pull + (peachLift[i] - c) * s * 0.45);
-  const alpha = 0.4 + s * 0.26;
-  const hi = 0.1 + s * 0.16;
+  const pull = 0.03 + s * 0.12;
+  const peachLift = [255, 176, 154];
+  rgb = rgb.map((c, i) => c + (255 - c) * pull + (peachLift[i] - c) * s * 0.55);
+  const alpha = 0.26 + s * 0.16;
+  const hi = 0.06 + s * 0.1;
   const body = rgb.map((c) => Math.max(0, Math.min(255, Math.round(c))));
-  const peach = (0.12 + s * 0.5).toFixed(3);
+  const peach = (0.22 + s * 0.62).toFixed(3);
   const [bx, by] = bloomXY;
-  return `radial-gradient(240px 200px at ${bx.toFixed(0)}px ${by.toFixed(0)}px, rgba(255,196,174,${peach}) 0%, rgba(255,186,164,${(s * 0.22).toFixed(3)}) 42%, transparent 72%),
-    linear-gradient(206deg, rgba(255,255,255,${hi.toFixed(3)}) 0%, rgba(${body.join(",")},${alpha.toFixed(3)}) 38%, rgba(${body.map((c) => Math.round(c * 0.9)).join(",")},${(alpha * 0.88).toFixed(3)}) 100%)`;
+  return `radial-gradient(720px 600px at ${bx.toFixed(0)}px ${by.toFixed(0)}px, rgba(255,200,178,${peach}) 0%, rgba(255,176,154,${(0.12 + s * 0.28).toFixed(3)}) 40%, transparent 76%),
+    linear-gradient(206deg, rgba(255,255,255,${hi.toFixed(3)}) 0%, rgba(${body.join(",")},${alpha.toFixed(3)}) 42%, rgba(${body.map((c) => Math.round(c * 0.92)).join(",")},${(alpha * 0.9).toFixed(3)}) 100%)`;
 }
 
 function strengthFor(mid, current) {
@@ -191,8 +185,8 @@ function svgEl(name, attrs) {
 const ringSoft = svgEl("circle", {
   fill: "none",
   stroke: "white",
-  "stroke-width": "14",
-  opacity: "0.22",
+  "stroke-width": "26",
+  opacity: "0.28",
 });
 const ring = svgEl("circle", {
   fill: "none",
@@ -204,12 +198,15 @@ const tickLayer = svgEl("g", {});
 const labelLayer = svgEl("g", {});
 const edgeLayer = svgEl("g", {});
 const glow = svgEl("filter", { id: "rim", x: "-40%", y: "-40%", width: "180%", height: "180%" });
-glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.35" }));
+glow.append(svgEl("feGaussianBlur", { stdDeviation: "0.28" }));
 const seamBlur = svgEl("filter", { id: "seam", x: "-80%", y: "-80%", width: "260%", height: "260%" });
-seamBlur.append(svgEl("feGaussianBlur", { stdDeviation: "3.2" }));
+seamBlur.append(svgEl("feGaussianBlur", { stdDeviation: "0.9" }));
+const bodyBlur = svgEl("filter", { id: "bodyblur", x: "-40%", y: "-40%", width: "180%", height: "180%" });
+bodyBlur.append(svgEl("feGaussianBlur", { stdDeviation: "16" }));
 const defs = svgEl("defs", {});
-defs.append(glow, seamBlur);
-dial.append(defs, edgeLayer, ringSoft, ring, tickLayer, labelLayer);
+defs.append(glow, seamBlur, bodyBlur);
+const frostLayer = svgEl("g", {});
+dial.append(defs, frostLayer, edgeLayer, ringSoft, ring, tickLayer, labelLayer);
 
 const tickEls = [];
 for (let i = 0; i < 96; i++) {
@@ -227,8 +224,9 @@ for (let h = 0; h < 24; h++) {
   const el = svgEl("text", {
     fill: "white",
     "font-family": "Outfit, sans-serif",
-    "font-size": "19",
-    "font-weight": "500",
+    "font-size": "22",
+    "font-weight": "650",
+    "letter-spacing": "0.01em",
     "text-anchor": "middle",
     "dominant-baseline": "middle",
   });
@@ -236,6 +234,11 @@ for (let h = 0; h < 24; h++) {
   labelLayer.append(el);
   labelEls.push(el);
 }
+const frostEls = STATES.map(() => {
+  const el = svgEl("polygon", { filter: "url(#bodyblur)", "stroke": "none" });
+  frostLayer.append(el);
+  return el;
+});
 const seamEls = STATES.map(() => {
   const el = svgEl("polygon", {
     fill: "none",
@@ -301,8 +304,8 @@ placeCallout();
 function dialOpacity(delta) {
   const d = angDist(delta, 0);
   if (d < 0.42) return 0;
-  if (d < 2.4) return 0.94 - d * 0.06;
-  return Math.max(0, 0.62 * Math.exp(-((d - 1.2) * (d - 1.2)) / 12));
+  // Solid for the labels nearest the callout, then a long dissolve into the fog.
+  return Math.min(0.98, 0.28 + 0.74 * Math.exp(-(d * d) / 34));
 }
 function tickOpacity(delta, major) {
   const d = angDist(delta, 0);
@@ -323,8 +326,8 @@ function labelRot(screen) {
 
 const PALETTES = [
   { h: 2, mist: "rgba(110,150,190,0.32)", warm: "rgba(64,34,40,0.45)", top: "#1c222c", mid: "#314058", low: "#16344e" },
-  { h: 8, mist: "rgba(140,188,220,0.5)", warm: "rgba(150,64,50,0.78)", top: "#3a201c", mid: "#4a403c", low: "#1a4464" },
-  { h: 10.5, mist: "rgba(140,188,220,0.5)", warm: "rgba(156,68,52,0.8)", top: "#3a201c", mid: "#4c403c", low: "#1a4464" },
+  { h: 8, mist: "rgba(150,196,224,0.55)", warm: "rgba(150,64,50,0.78)", top: "#3a201c", mid: "#4a403c", low: "#1a4464" },
+  { h: 10.5, mist: "rgba(150,196,224,0.55)", warm: "rgba(156,68,52,0.8)", top: "#3a201c", mid: "#4c403c", low: "#1a4464" },
   { h: 15, mist: "rgba(118,166,200,0.4)", warm: "rgba(110,48,38,0.7)", top: "#2c1612", mid: "#4a403c", low: "#153248" },
   { h: 18.5, mist: "rgba(110,158,196,0.38)", warm: "rgba(120,46,38,0.66)", top: "#2a1412", mid: "#46362f", low: "#143044" },
   { h: 22, mist: "rgba(100,140,184,0.3)", warm: "rgba(80,36,44,0.5)", top: "#201820", mid: "#38344a", low: "#14304c" },
@@ -366,11 +369,11 @@ function render(current) {
 
   const pal = paletteAt(current);
   sky.style.background = `
-    linear-gradient(180deg, transparent 72%, rgba(8,24,42,0.38) 100%),
-    linear-gradient(90deg, #375673 0%, rgba(55,86,115,0.35) 30%, transparent 56%),
-    radial-gradient(62% 42% at 30% 78%, ${pal.mist}, transparent 66%),
-    radial-gradient(78% 56% at 102% -2%, ${pal.warm}, transparent 52%),
-    linear-gradient(200deg, ${pal.top} 0%, ${pal.mid} 40%, ${pal.low} 100%)`;
+    radial-gradient(55% 42% at 0% 100%, rgba(6, 16, 32, 0.55), transparent 70%),
+    linear-gradient(180deg, transparent 62%, rgba(6, 18, 34, 0.45) 100%),
+    radial-gradient(52% 36% at 30% 74%, ${pal.mist}, transparent 70%),
+    radial-gradient(70% 48% at 104% -4%, ${pal.warm}, transparent 54%),
+    linear-gradient(200deg, ${pal.top} 0%, ${pal.mid} 42%, ${pal.low} 100%)`;
 
   for (let i = 0; i < 96; i++) {
     const h = i / 4;
@@ -403,15 +406,18 @@ function render(current) {
     })
     .sort((a, b) => a.s - b.s);
 
+  const hot = order[order.length - 1];
+  const hotDeg = screenDeg(hot.mid, current);
+  const sharedBloom = polar(hotDeg, CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.62);
+  let hotAt = null;
+  let hotS = -1;
   order.forEach(({ entry, index, mid, s }, draw) => {
     const deg = screenDeg(mid, current);
     const pts = petalPoints(deg);
     const poly = pts.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",");
     entry.petal.style.clipPath = `polygon(${poly})`;
     entry.petal.style.zIndex = String(draw + 1);
-    const bloomR = CFG.petalIn + (CFG.petalOut - CFG.petalIn) * 0.72;
-    const bloomAt = polar(deg, bloomR);
-    entry.petal.style.background = glassPaint(deg, s, bloomAt);
+    entry.petal.style.background = glassPaint(deg, s, sharedBloom);
     const blur = 14 + s * 10;
     entry.petal.style.backdropFilter = `blur(${blur.toFixed(1)}px) saturate(${(1.15 + s * 0.45).toFixed(2)})`;
     entry.petal.style.webkitBackdropFilter = entry.petal.style.backdropFilter;
@@ -423,31 +429,45 @@ function render(current) {
     entry.mark.style.opacity = (0.55 + s * 0.45).toFixed(3);
 
     const north = Math.sin((deg * Math.PI) / 180);
-    const spillSize = 220 + s * 460;
+    const spillSize = 340 + s * 620;
     entry.spill.style.left = `${lx}px`;
     entry.spill.style.top = `${ly}px`;
     entry.spill.style.width = `${spillSize}px`;
-    entry.spill.style.height = `${spillSize * 0.9}px`;
-    entry.spill.style.opacity = (0.22 + s * 0.78).toFixed(3);
+    entry.spill.style.height = `${spillSize * 0.92}px`;
+    entry.spill.style.opacity = (0.34 + s * 0.66).toFixed(3);
     const glow = s > 0.55
-      ? "255, 176, 150"
+      ? "255, 168, 142"
       : north > 0.05
-        ? "255, 146, 124"
-        : "176, 210, 226";
-    entry.spill.style.background = `radial-gradient(circle, rgba(${glow},0.72) 0%, rgba(${glow},0.22) 46%, transparent 72%)`;
+        ? "255, 150, 128"
+        : "186, 214, 228";
+    entry.spill.style.background = `radial-gradient(circle, rgba(${glow},0.82) 0%, rgba(${glow},0.34) 42%, transparent 74%)`;
     entry.spill.classList.toggle("hot", s > 0.72);
+    if (s > hotS) {
+      hotS = s;
+      hotAt = sharedBloom;
+    }
 
     const pointStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const frost = frostEls[index];
+    const frostRgb = s > 0.45 ? "255,186,162" : north > 0.05 ? "236,168,150" : "198,220,232";
+    frost.setAttribute("points", pointStr);
+    frost.setAttribute("fill", `rgba(${frostRgb},0.9)`);
+    frost.setAttribute("opacity", (0.16 + s * 0.28).toFixed(3));
     const seam = seamEls[index];
     seam.setAttribute("points", pointStr);
-    seam.setAttribute("stroke-width", s > 0.55 ? "14" : "9");
-    seam.setAttribute("opacity", (0.18 + s * 0.28).toFixed(3));
+    seam.setAttribute("stroke-width", s > 0.55 ? "1.15" : "0.8");
+    seam.setAttribute("opacity", (0.28 + s * 0.22).toFixed(3));
     const edge = edgeEls[index];
     edge.setAttribute("points", pointStr);
-    edge.setAttribute("stroke-width", s > 0.55 ? "0.85" : "0.6");
-    edge.setAttribute("opacity", (0.62 + s * 0.34).toFixed(3));
+    edge.setAttribute("stroke-width", s > 0.55 ? "0.45" : "0.32");
+    edge.setAttribute("opacity", (0.72 + s * 0.24).toFixed(3));
     edge.setAttribute("filter", "url(#rim)");
   });
+
+  if (hotAt) {
+    sheet.style.left = `${hotAt[0]}px`;
+    sheet.style.top = `${hotAt[1]}px`;
+  }
 }
 
 let last = performance.now();
