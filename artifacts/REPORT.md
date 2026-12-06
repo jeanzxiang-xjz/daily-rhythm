@@ -1,24 +1,28 @@
-# Daily Rhythm — visual pass after the 17:32 rejection
+# Daily Rhythm — visual pass after the 17:51 rejection
 
-Started from the rejected tree (`petalOut` 613, `petalIn` 228, `halfOuter` 22.15, `halfInner` 18.8). Not a rewrite. This is not a claim that the page matches the source.
+Started from the rejected tree: ring `r` 618, `petalOut` 617, `petalIn` 228, `halfOuter` 22.8, `halfInner` 23.0, fillet 44. Not a rewrite. Not a 1:1 match.
 
 ## What changed
 
-- The outer arc now sits on the tick ring. `petalOut` went from 613 to 617 (the ring is at 618), closing the ~5px radial gap.
-- The inner opening was the 7.4° left by `halfInner` 18.8 inside a 45° slot. `halfInner` is 23.0 and `halfOuter` is 22.8, so the sides meet. Measured along the shared edge, the inner separation is about 6px, the outer edge is about 0–1px off the neighbor, and the middle of the seam overlaps slightly so the frost can join. The corner radius stays 44px, so the cells are still shields rather than pie slices.
-- The 9–14px seam stroke is gone. The edge is a hairline (about 0.3–1.1px) with a small blur. A blurred fill and an unclipped peach sheet sit across the active cell so the highlight is not only inside the clip.
-- Cell fill is more translucent, and every cell samples one peach gradient centered on the active petal.
-- Lower-left fog was pulled back from a bright veil. The extreme corner is close to the source blue; the milk under the wheel is still lighter than the stills.
-- Dial type went from 19px / weight 500 to 22px / weight 650, and the falloff is longer, so far labels stay up instead of vanishing a few hours from the callout.
-- Icon strokes went from 1.7 to 2.35, with a softer glow instead of a hard white halo.
+The cells were separate clipped panes. Each one had its own backdrop blur and its own orange or blue fill, so the seam was a hard color step and the hub was a dark star of sky. That is what this pass changed.
+
+- `petalIn` went from 228 to 186, so the opening in the middle is smaller. A blurred glass disc sits under every cell, and a soft hub fill covers the center. The dark star is frost now.
+- Per-cell backdrop blur is off. The blur lives on that shared disc, so the wheel is one sheet with tints on top instead of eight frosted tiles.
+- The active fill is no longer a solid orange. It is a milky peach light, unclipped, so it crosses the active edge and tints the neighbors. The body of the cell stays translucent over the shared glass.
+- Edge strokes stay hairlines. The hard white ring stroke is thinner, and a blurred ring sits under it.
+- Lower-left fog is thicker than the rejected frame, and the peach volume to the left of the ring is denser. Dial labels near the callout are softer than full white. Labels on the lower arc lose opacity as they enter the fog. `labelR` moved from 640 to 634. The big hour has a glow so it sits in the light.
+- Icon strokes went from 2.35 back to 1.85, with a slight blur, so they sit lower in the glass.
+
+Outer arc, slot closure, and fillet are the same idea as the rejected build: `petalOut` 617, `halfOuter` 22.8, `halfInner` 23.0, fillet 44.
 
 ## Still short of the source
 
-- The cells still read as separate pieces. The source is one sheet of frosted glass: the peach bloom crosses the active edge and tints the neighbors, and the seam is a lit hairline. Here the inner gap is a few pixels, the color change at the boundary is still a step, and the highlight inside the active cell is flatter.
-- The left peach volume is present and the corner blue is close, but the milk under the wheel is thinner and more even than the source, and the shaft of light from the active cell is less dimensional.
-- Far tick labels last longer than in the rejected build and the letters are heavier, but they still thin out before the source does, and they are not as tight to the ring.
-- Icons are heavier than the rejected line weight and still read more as strokes than marks sunk into the glass.
-- Sleep (00–03) never turns to face the camera in the clip. The label is inferred.
+- The seams are lit hairlines, and you can still see the cells. In the source the color swims across the boundary and the line is finer. A wedge of the hub is still more open than the source opening.
+- The active light is milkier than the orange slab and still brighter and whiter than the source. The source glow looks like light inside the glass, with more peach in the body and a softer falloff.
+- The lower-left milk is thicker than the rejected frame and still lighter and smoother than the source. The left peach is denser and less shaped than the source shaft.
+- Near labels melt more than they did, and lower labels fade, but the curve still does not match the source. The big hour is softer and still crisper than the source numerals.
+- Icons are softer and still read as line icons.
+- Sleep (00–03) never faces the camera in the clip. The name is inferred.
 
 The 「暂停」 / 「自动播放」 control in the source frames is the Xiaohongshu player. It is not part of this page.
 
@@ -30,18 +34,18 @@ From this folder:
 python3 -m http.server 4173
 ```
 
-Stills, frozen after fonts load:
+Stills:
 
 - http://127.0.0.1:4173/?hour=8&still=1
 - http://127.0.0.1:4173/?hour=10&still=1
 - http://127.0.0.1:4173/?hour=15&still=1
 - http://127.0.0.1:4173/?hour=18&still=1
 
-Motion: open http://127.0.0.1:4173 with no query. The wheel advances on its own, about one hour every 1.85 seconds, and loops. The first click or tap starts the ambient loop (`audio/day.mp3`); the next click pauses the wheel. Drag vertically or scroll to scrub. Arrow keys nudge the hour. Space toggles play.
+Motion: open http://127.0.0.1:4173 with no query. The wheel advances about one hour every 1.85 seconds and loops. The first click or tap starts the ambient loop. The next click pauses the wheel. Drag or scroll scrubs. Arrow keys nudge the hour. Space toggles play.
 
 ## Files
 
 - `artifacts/08-side.jpg`, `10-side.jpg`, `15-side.jpg`, `18-side.jpg` — source on the left, this recreation on the right
-- `artifacts/08-ours.jpg` … `18-ours.jpg` — the recreation frames at 1080×1920
-- `artifacts/daily-rhythm.zip` — the site (html, css, js, font, grain, audio, readme)
-- The same stills are also under `comparisons/`
+- `artifacts/08-ours.jpg` … `18-ours.jpg` — recreation frames at 1080×1920
+- `artifacts/daily-rhythm.zip` — the site
+- The same stills are under `comparisons/`

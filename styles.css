@@ -77,9 +77,9 @@ body {
 .fog {
   left: 2%;
   bottom: 6%;
-  width: 58%;
-  height: 40%;
-  background: radial-gradient(ellipse at 42% 62%, rgba(186, 214, 230, 0.42), rgba(90, 140, 176, 0.12) 46%, transparent 72%);
+  width: 60%;
+  height: 42%;
+  background: radial-gradient(ellipse at 34% 70%, rgba(190, 216, 232, 0.34), rgba(110, 158, 190, 0.12) 46%, transparent 72%);
   filter: blur(20px);
   pointer-events: none;
 }
@@ -97,23 +97,40 @@ body {
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  backdrop-filter: blur(10px) saturate(1.25);
-  -webkit-backdrop-filter: blur(10px) saturate(1.25);
-  background: radial-gradient(circle at 28% 48%, rgba(255, 236, 228, 0.14), rgba(255, 255, 255, 0.05) 46%, transparent 74%);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  background: radial-gradient(circle at 30% 48%, rgba(255, 236, 226, 0.16), rgba(255, 255, 255, 0.04) 50%, transparent 76%);
+}
+
+.glassbed {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  backdrop-filter: blur(26px) saturate(1.35);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  background:
+    radial-gradient(circle at 46% 48%,
+      rgba(255, 244, 236, 0.5) 0%,
+      rgba(255, 226, 212, 0.28) 22%,
+      rgba(255, 255, 255, 0.16) 48%,
+      rgba(214, 230, 238, 0.14) 72%,
+      rgba(255, 255, 255, 0.04) 100%);
+  -webkit-mask-image: radial-gradient(circle, #000 0 58%, rgba(0, 0, 0, 0.65) 78%, transparent 96%);
+  mask-image: radial-gradient(circle, #000 0 58%, rgba(0, 0, 0, 0.65) 78%, transparent 96%);
 }
 
 .bloom {
-  width: 780px;
-  height: 680px;
+  width: 980px;
+  height: 820px;
   border-radius: 50%;
-  transform: translate(-62%, -50%);
+  transform: translate(-74%, -50%);
   background: radial-gradient(circle,
-    rgba(255, 168, 142, 0.7) 0%,
-    rgba(255, 140, 118, 0.28) 34%,
-    rgba(255, 120, 100, 0.08) 56%,
-    transparent 74%);
+    rgba(255, 206, 186, 0.58) 0%,
+    rgba(255, 176, 154, 0.26) 28%,
+    rgba(255, 154, 136, 0.08) 52%,
+    transparent 72%);
   mix-blend-mode: screen;
-  filter: blur(14px);
+  filter: blur(10px);
   pointer-events: none;
   animation: breath 8.5s ease-in-out infinite;
 }
@@ -152,17 +169,18 @@ body {
 
 .sheet {
   position: absolute;
-  width: 760px;
-  height: 640px;
+  width: 880px;
+  height: 740px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-42%, -50%);
   pointer-events: none;
   mix-blend-mode: screen;
-  filter: blur(22px);
+  filter: blur(26px);
   background: radial-gradient(circle,
-    rgba(255, 196, 172, 0.42) 0%,
-    rgba(255, 166, 144, 0.18) 32%,
-    transparent 70%);
+    rgba(255, 228, 210, 0.48) 0%,
+    rgba(255, 196, 172, 0.22) 32%,
+    rgba(255, 168, 148, 0.07) 56%,
+    transparent 72%);
 }
 
 .spill.hot { animation: breath 7.2s ease-in-out infinite; }
@@ -172,8 +190,6 @@ body {
 .petal {
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
 }
 
 .mark {
@@ -188,10 +204,11 @@ body {
 }
 
 .mark svg {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   overflow: visible;
-  filter: blur(0.2px) drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 8px rgba(255, 226, 214, 0.9));
+  opacity: 0.82;
+  filter: blur(0.35px) drop-shadow(0 0 3px rgba(255, 236, 226, 0.85));
 }
 
 .mark .name {
@@ -215,12 +232,14 @@ body {
   align-items: center;
   justify-content: flex-end;
   gap: 0;
-  font-weight: 500;
+  font-weight: 440;
   font-size: 46px;
   letter-spacing: 0.01em;
   line-height: 1;
-  color: #fff;
-  text-shadow: 0 0 10px rgba(255, 220, 210, 0.18);
+  color: rgba(255, 250, 246, 0.9);
+  text-shadow:
+    0 0 12px rgba(255, 228, 214, 0.85),
+    0 0 28px rgba(255, 196, 176, 0.45);
   pointer-events: none;
 }
 
