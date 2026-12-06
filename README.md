@@ -54,10 +54,10 @@ The source clip is not an ambient loop. It is about 19 s of silence-separated ev
 
 - Tick: one at every whole hour the wheel passes, quieter when slow, never faster than about 28 per second. Silent in Live mode.
 - Chime: a glass note when the wheel enters a new state. Pitch tracks how activated the state is, so the day draws an arc: Sleep B4, Rest D5, Breathe F#5, Focus A5, Energy B5, Stress D6, then Burnout A4 and Calm E5. At most five per second.
-- Bed: a quiet pad on the same pitch, filtered and breathing at a state-specific rate (slow swell for Breathe, a tense pulse for Stress, a dark drone for Burnout). It blends with the same continuous value as the cells, so it crosses over while they do.
+- Sparkle: sparse, very light music-box / wind-chime notes synthesized in `audio.js` (a sine tine with a short upper partial, fast attack, 0.1 to 0.75 s decay, a little stereo spread). There is no held tone, no low end and no pulse; the page is silent between notes. Notes come from the D major pentatonic scale (D E F# A B), the key of the glass notes, and sit well under the ticks and glass notes (about -21 dBFS peak against about -10 for the chimes). Density and height follow the same continuous state value as the cells: about one event every 16 s in Sleep, 13 s in Burnout, 6.5 s in Rest, 5.5 s in Calm, 4.2 s in Breathe, 3.4 s in Focus, 2.5 s in Energy and 1.9 s in Stress, with the pitch window climbing the scale as activity rises. An event is one note, or about a third of the time a short two-note pair. Nothing sparkles while the wheel is moving fast, while sound is off, or before Begin.
 - Buttons: a soft tick.
 
-Nothing plays before Begin. The Sound choice is remembered. Sound pauses when the tab is hidden.
+Nothing plays before Begin. The Sound choice is remembered. Sound pauses when the tab is hidden. The frozen `?hour=` / `?still=1` frames never start audio.
 
 The caption under the time says what the state means in the day. That copy, in English and Chinese, is proposed wording and not from the source clip. The page picks Chinese when the browser language is Chinese; force it with `?lang=zh` or `?lang=en`. `?now=14:32` (or `14:32:50`) fakes the clock for testing.
 

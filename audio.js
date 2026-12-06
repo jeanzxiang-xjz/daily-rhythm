@@ -2,9 +2,10 @@
  * Daily Rhythm sound engine.
  *
  * One idea: the sound belongs to the day, not to a player.
- *   - Bed: a quiet pad tuned to the current state. It follows the same continuous
- *     state value as the glass cells, so it crosses from one state to the next
- *     exactly while the cells hand over.
+ *   - Sparkle: sparse, very light music-box / wind-chime notes. No held tone, no
+ *     low end, no pulse; silence between notes. The more active the state the
+ *     denser and brighter they fall. It reads the same continuous state value as
+ *     the glass cells, so the density crosses over while the cells hand over.
  *   - Detent: a dry tick each time the wheel passes a whole hour.
  *   - Chime: a tuned glass note when the wheel enters a new state. Pitch is how
  *     activated the state is, so the day draws an arc: B4 D5 F#5 A5 B5 D6 up to
@@ -15,22 +16,21 @@
  * the person presses Begin.
  */
 (function () {
+  // hz: chime pitch. gap: mean seconds between sparkle events. bright: 0..1, where in the scale they fall.
   const STATE_SOUND = [
-    { id: "sleep", hz: 493.88, cutoff: 650, level: 0.5, lfoHz: 0.07, lfoDepth: 0.5 },
-    { id: "rest", hz: 587.33, cutoff: 850, level: 0.5, lfoHz: 0.1, lfoDepth: 0.4 },
-    { id: "breathe", hz: 739.99, cutoff: 1150, level: 0.6, lfoHz: 0.2, lfoDepth: 0.7 },
-    { id: "focus", hz: 880.0, cutoff: 1700, level: 0.55, lfoHz: 0.0, lfoDepth: 0.0 },
-    { id: "energy", hz: 987.77, cutoff: 2300, level: 0.6, lfoHz: 0.35, lfoDepth: 0.25 },
-    { id: "stress", hz: 1174.66, cutoff: 2100, level: 0.65, lfoHz: 1.6, lfoDepth: 0.35 },
-    { id: "burnout", hz: 440.0, cutoff: 550, level: 0.5, lfoHz: 0.1, lfoDepth: 0.2 },
-    { id: "calm", hz: 659.26, cutoff: 950, level: 0.55, lfoHz: 0.12, lfoDepth: 0.5 },
+    { id: "sleep", hz: 493.88, gap: 16, bright: 0.1 },
+    { id: "rest", hz: 587.33, gap: 6.5, bright: 0.3 },
+    { id: "breathe", hz: 739.99, gap: 4.2, bright: 0.45 },
+    { id: "focus", hz: 880.0, gap: 3.4, bright: 0.55 },
+    { id: "energy", hz: 987.77, gap: 2.5, bright: 0.8 },
+    { id: "stress", hz: 1174.66, gap: 1.9, bright: 1.0 },
+    { id: "burnout", hz: 440.0, gap: 13, bright: 0.15 },
+    { id: "calm", hz: 659.26, gap: 5.5, bright: 0.3 },
   ];
-  const VOICES = [
-    { ratio: 0.25, gain: 0.55 },
-    { ratio: 0.5, gain: 0.38 },
-    { ratio: 0.75, gain: 0.16 },
-  ];
-  const PAD_LEVEL = 0.1;
+  // D major pentatonic (D E F# A B), the key of the glass notes.
+  const SCALE = [587.33, 659.26, 739.99, 880.0, 987.77, 1174.66, 1318.51, 1479.98, 1760.0, 1975.53];
+  const SPARKLE_MIN_GAP = 0.9;
+  const SPARKLE_MAX_SPEED = 0.4;
   const MASTER_LEVEL = 0.9;
   const MIN_TICK_GAP = 0.035;
   const MIN_CHIME_GAP = 0.2;
@@ -39,13 +39,15 @@
   let master = null;
   let analyser = null;
   let sfxBus = null;
-  let pad = null;
   let sprite = null;
   let buffer = null;
   let muted = false;
   let started = false;
   let loading = null;
   let lastBlendAt = -1;
+  let lastKf = null;
+  let smoothSpeed = 0;
+  let lastSparkleAt = -10;
   let lastTickAt = -1;
   let lastChimeAt = -1;
   let lastTickVariant = -1;
@@ -56,7 +58,9 @@
     const w = kf - a;
     const A = STATE_SOUND[wrap8(a)][key];
     const B = STATE_SOUND[wrap8(a + 1)][key];
-    return key === "hz" ? A * Math.pow(B / A, w) : A + (B - A) * w;
+    if (key === "hz") return A * Math.pow(B / A, w);
+    if (key === "gap") return 1 / (1 / A + (1 / B - 1 / A) * w);
+    return A + (B - A) * w;
   };
 
   function buildGraph() {
@@ -90,43 +94,6 @@
     damp.connect(feedback);
     feedback.connect(delay);
     damp.connect(master);
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.Q.value = 0.4;
-    filter.frequency.value = 900;
-    const trem = ctx.createGain();
-    trem.gain.value = 1;
-    const level = ctx.createGain();
-    level.gain.value = 0;
-    filter.connect(trem);
-    trem.connect(level);
-    level.connect(master);
-
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.1;
-    const lfoDepth = ctx.createGain();
-    lfoDepth.gain.value = 0;
-    lfo.connect(lfoDepth);
-    lfoDepth.connect(trem.gain);
-    lfo.start();
-
-    const oscs = [];
-    VOICES.forEach((v) => {
-      const g = ctx.createGain();
-      g.gain.value = v.gain;
-      g.connect(filter);
-      [-5, 5].forEach((cents) => {
-        const o = ctx.createOscillator();
-        o.type = "sine";
-        o.detune.value = cents;
-        o.frequency.value = 220;
-        o.connect(g);
-        o.start();
-        oscs.push({ o, ratio: v.ratio });
-      });
-    });
-    pad = { filter, trem, level, lfo, lfoDepth, oscs };
   }
 
   async function loadSprite() {
@@ -155,6 +122,56 @@
     src.connect(g);
     g.connect(bus);
     src.start(ctx.currentTime, slice.start, slice.dur);
+  }
+
+  function tine(hz, level, when, pan) {
+    const out = ctx.createGain();
+    out.gain.value = level;
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 4200;
+    tone.Q.value = 0.3;
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    out.connect(tone);
+    if (p) {
+      p.pan.value = pan;
+      tone.connect(p);
+      p.connect(sfxBus);
+    } else {
+      tone.connect(sfxBus);
+    }
+    [
+      { r: 1, g: 1, d: 0.75 },
+      { r: 2, g: 0.28, d: 0.38 },
+      { r: 5.4, g: 0.05, d: 0.12 },
+    ].forEach((part) => {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = hz * part.r;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(part.g, when + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + part.d);
+      o.connect(g);
+      g.connect(out);
+      o.start(when);
+      o.stop(when + part.d + 0.05);
+    });
+  }
+
+  function sparkle(bright) {
+    const now = ctx.currentTime + 0.01;
+    const centre = 0.5 + bright * 7.5;
+    let i = Math.round(centre + (Math.random() * 2 - 1) * 1.6);
+    i = Math.max(0, Math.min(SCALE.length - 1, i));
+    const level = 0.04 + 0.035 * bright;
+    const pan = (Math.random() * 2 - 1) * 0.5;
+    tine(SCALE[i], level, now, pan);
+    if (Math.random() < 0.3 + 0.25 * bright) {
+      const step = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2));
+      const j = Math.max(0, Math.min(SCALE.length - 1, i + step));
+      tine(SCALE[j], level * 0.7, now + 0.14 + Math.random() * 0.12, -pan);
+    }
   }
 
   function applyMaster(fade) {
@@ -200,17 +217,24 @@
     setBlend(kf) {
       if (!started) return;
       const now = ctx.currentTime;
-      if (now - lastBlendAt < 0.04) return;
+      const dt = now - lastBlendAt;
+      if (dt < 0.04) return;
       lastBlendAt = now;
-      const hz = hzAt(kf, "hz");
-      const tc = 0.1;
-      pad.oscs.forEach(({ o, ratio }) => o.frequency.setTargetAtTime(hz * ratio, now, tc));
-      pad.filter.frequency.setTargetAtTime(hzAt(kf, "cutoff"), now, tc);
-      pad.level.gain.setTargetAtTime(PAD_LEVEL * hzAt(kf, "level"), now, tc);
-      const depth = hzAt(kf, "lfoDepth");
-      pad.lfo.frequency.setTargetAtTime(Math.max(0.02, hzAt(kf, "lfoHz")), now, tc);
-      pad.lfoDepth.gain.setTargetAtTime(depth * 0.5, now, tc);
-      pad.trem.gain.setTargetAtTime(1 - depth * 0.5, now, tc);
+      let speed = 0;
+      if (lastKf !== null && dt < 0.5) {
+        let d = (kf - lastKf) % 8;
+        if (d > 4) d -= 8;
+        if (d < -4) d += 8;
+        speed = Math.abs(d) / dt;
+      }
+      lastKf = kf;
+      smoothSpeed += (speed - smoothSpeed) * (1 - Math.exp(-dt / 0.25));
+      if (muted || Math.max(speed, smoothSpeed) > SPARKLE_MAX_SPEED || now - lastSparkleAt < SPARKLE_MIN_GAP) return;
+      const rate = 1 / hzAt(kf, "gap");
+      if (Math.random() < 1 - Math.exp(-rate * Math.min(dt, 0.2))) {
+        lastSparkleAt = now;
+        sparkle(Math.max(0, Math.min(1, hzAt(kf, "bright"))));
+      }
     },
     tick(strength = 0.6) {
       if (!started || !sprite || muted) return;
