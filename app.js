@@ -22,9 +22,13 @@ const CFG = {
   cornerK: 0.5,
   bulgeSkew: 0.45,
   radiusSkew: 0.14,
-  coreGain: 0.26,
-  spillGain: 0.3,
-  shadeGain: 0.5,
+  coreGain: 0,
+  hubGain: 0.9,
+  rimActive: 1.9,
+  rimWiden: 18,
+  coolGain: 1,
+  spillGain: 0.15,
+  shadeGain: 0.42,
   markD: 268,
   turnShift: 0.03,
   hoursPerSecond: 1 / 1.85,
@@ -253,6 +257,64 @@ function paintLight(canvas, blobs, bloom) {
 paintLight(document.getElementById("shaft"), LAYERS.shaft, null);
 paintLight(document.getElementById("fog"), LAYERS.fog, LAYERS.bloom);
 
+/* Authored edges: a warm shaft hugging the ring with a crisp lower edge, and a cloud-bank edge in the lower-left fog. */
+const EDGES = {
+  hug: { rgb: [26, 6, 1], reach: 38, top: 9, bottom: 9.5, feather: 4, tail: 6 },
+  bank: { rgb: [4, 2, 2], x0: 250, y0: 1378, slope: 0.15, curve: 0.0003, rise: 95, edge: 7, fadeFrom: 70, fadeTo: 240 },
+};
+function paintEdges(canvas) {
+  const W = 540;
+  const H = 960;
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext("2d");
+  const img = g.createImageData(W, H);
+  const k = 1080 / W;
+  const hug = EDGES.hug;
+  const bank = EDGES.bank;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const x = (i + 0.5) * k;
+      const y = (j + 0.5) * k;
+      const r = Math.hypot(x - CFG.cx, y - CFG.cy);
+      const outside = smooth((r - (CFG.r - 3)) / 12);
+      let R = 0;
+      let G = 0;
+      let B = 0;
+      if (outside > 0) {
+        let theta = (Math.atan2(CFG.cy - y, x - CFG.cx) * 180) / Math.PI;
+        if (theta < 0) theta += 360;
+        const phi = theta - 180;
+        if (Math.abs(phi) < 40) {
+          const along = phi < 0
+            ? Math.exp(-0.5 * ((phi + 1) / hug.tail) ** 2)
+            : 1 - smooth((phi - hug.bottom) / hug.feather);
+          const w = along * Math.exp(-(r - CFG.r) / hug.reach);
+          R += w * hug.rgb[0];
+          G += w * hug.rgb[1];
+          B += w * hug.rgb[2];
+        }
+        const dx = x - bank.x0;
+        const edgeY = bank.y0 + bank.slope * dx + bank.curve * dx * dx;
+        const t = y - edgeY;
+        const across = t > 0 ? 1 - smooth(t / bank.edge) : Math.exp(t / bank.rise);
+        const run = smooth((x - bank.fadeFrom) / (bank.fadeTo - bank.fadeFrom));
+        const w = across * run;
+        R += w * bank.rgb[0];
+        G += w * bank.rgb[1];
+        B += w * bank.rgb[2];
+      }
+      const p = (j * W + i) * 4;
+      img.data[p] = clamp(R * outside, 0, 255);
+      img.data[p + 1] = clamp(G * outside, 0, 255);
+      img.data[p + 2] = clamp(B * outside, 0, 255);
+      img.data[p + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+paintEdges(document.getElementById("edges"));
+
 /* ---------- SVG scaffolding ---------- */
 
 const NS = "http://www.w3.org/2000/svg";
@@ -274,7 +336,7 @@ function wideBlur(id, std) {
 
 const defs = svgEl("defs");
 defs.append(
-  blurFilter("glowRim", 7),
+  blurFilter("glowRim", 5.5),
   blurFilter("glowRing", 14),
   blurFilter("hairline", 0.9),
   blurFilter("seam", 2.1),
@@ -460,7 +522,7 @@ const GLASS = [
   { th: 112.5, rgb: [255, 150, 128], a: 0.31, rim: 0.26, edge: 0.12 },
   { th: 135, rgb: [255, 150, 128], a: 0.33, rim: 0.3, edge: 0.14 },
   { th: 157.5, rgb: [255, 185, 165], a: 0.35, rim: 0.5, edge: 0.25 },
-  { th: 180, rgb: [255, 222, 212], a: 0.39, rim: 0.55, edge: 0.28 },
+  { th: 180, rgb: [252, 207, 195], a: 0.38, rim: 0.55, edge: 0.28 },
   { th: 202.5, rgb: [255, 222, 212], a: 0.245, rim: 0.46, edge: 0.25 },
   { th: 225, rgb: [236, 176, 186], a: 0.13, rim: 0.34, edge: 0.22 },
   { th: 247.5, rgb: [236, 176, 186], a: 0.08, rim: 0.32, edge: 0.21 },
@@ -500,9 +562,9 @@ const cells = STATES.map((state, i) => {
   defs.append(soft);
 
   const coreGrad = radialGradient(`cellCore${i}`, [
-    [0, "rgb(255,222,204)", 0.62],
-    [0.55, "rgb(255,208,188)", 0.24],
-    [1, "rgb(255,190,170)", 0],
+    [0, "rgb(255,198,172)", 0.5],
+    [0.6, "rgb(255,196,170)", 0.42],
+    [1, "rgb(255,190,166)", 0],
   ]);
   const spillGrad = radialGradient(`cellSpill${i}`, [
     [0, "rgb(255,186,160)", 0.3],
@@ -512,6 +574,12 @@ const cells = STATES.map((state, i) => {
   const shadeGrad = svgEl("linearGradient", { id: `cellShade${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
   [[0, 0], [0.5, 0], [1, 1]].forEach(([o, a]) => shadeGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(70,24,24)", "stop-opacity": a })));
   defs.append(shadeGrad);
+  const coolGrad = svgEl("linearGradient", { id: `cellCool${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0], [0.3, 0], [0.65, 0.58], [1, 0.66]].forEach(([o, a]) => coolGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(200,224,244)", "stop-opacity": a })));
+  defs.append(coolGrad);
+  const hubGrad = svgEl("linearGradient", { id: `cellHub${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0.5], [0.45, 0.18], [1, 0]].forEach(([o, a]) => hubGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(255,232,224)", "stop-opacity": a })));
+  defs.append(hubGrad);
   const spill = svgEl("circle", { fill: `url(#cellSpill${i})`, r: 100 });
   spillLayer.append(spill);
 
@@ -522,10 +590,17 @@ const cells = STATES.map((state, i) => {
   coreWrap.append(core);
   const shade = svgEl("path", { fill: `url(#cellShade${i})` });
   coreWrap.append(shade);
+  const cool = svgEl("path", { fill: `url(#cellCool${i})` });
+  coreWrap.append(cool);
+  const hub = svgEl("path", { fill: `url(#cellHub${i})` });
+  coreWrap.append(hub);
+  const rimGrad = svgEl("linearGradient", { id: `cellRim${i}`, gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, 0.55], [0.4, 0.3], [0.72, 0.5], [1, 1]].forEach(([o, a]) => rimGrad.append(svgEl("stop", { offset: o, "stop-color": "rgb(255,246,242)", "stop-opacity": a })));
+  defs.append(rimGrad);
   const glowWrap = svgEl("g", { "clip-path": `url(#cellClip${i})` });
   const glow = svgEl("path", {
     fill: "none",
-    stroke: "rgb(255,240,236)",
+    stroke: `url(#cellRim${i})`,
     "stroke-width": 30,
     "stroke-linejoin": "round",
     filter: "url(#glowRim)",
@@ -545,7 +620,7 @@ const cells = STATES.map((state, i) => {
   mark.className = "mark";
   mark.innerHTML = `${ICONS[state.id]}<div class="name">${state.name}</div>`;
   marksEl.append(mark);
-  return { state, g, fill, glow, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad };
+  return { state, g, fill, glow, edge, clipPath, mark, softBlur, core, coreGrad, spill, spillGrad, shade, shadeGrad, cool, coolGrad, hub, hubGrad, rimGrad };
 });
 
 /* ---------- Per-frame ---------- */
@@ -561,6 +636,15 @@ function tickFade(dh) {
   const stops = [1, 0.91, 0.69, 0.52, 0.39, 0.27, 0.2, 0.13, 0.1];
   const i = Math.min(Math.floor(d), stops.length - 2);
   return lerp(stops[i], stops[i + 1], Math.min(d - i, 1));
+}
+
+function hubLight(cell, u, d, s) {
+  cell.hubGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
+  cell.hubGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
+  cell.hubGrad.setAttribute("x2", (CFG.cx + u[0] * 300).toFixed(1));
+  cell.hubGrad.setAttribute("y2", (CFG.cy + u[1] * 300).toFixed(1));
+  cell.hub.setAttribute("d", d);
+  cell.hub.setAttribute("opacity", (CFG.hubGain * s).toFixed(3));
 }
 
 function render(current) {
@@ -624,17 +708,18 @@ function render(current) {
     const upper = th < 180 ? 1 : 0.45;
     const melt = 1 - 0.45 * upper * clamp(dist - 1, 0, 1);
     cell.softBlur.setAttribute("stdDeviation", (0.25 + 0.7 * upper * clamp(dist, 0, 2)).toFixed(2));
-    cell.glow.setAttribute("opacity", (gl.rim * lerp(th > 180 ? 0.95 : 0.62, 1, s) * melt).toFixed(3));
+    cell.glow.setAttribute("opacity", (gl.rim * lerp(th > 180 ? 0.95 : 0.62, CFG.rimActive, s) * melt).toFixed(3));
+    cell.glow.setAttribute("stroke-width", (30 + CFG.rimWiden * s).toFixed(1));
     cell.edge.setAttribute("opacity", (gl.edge * (th > 180 ? 0.95 : 0.55) * melt).toFixed(3));
 
     const u = [Math.cos((th * Math.PI) / 180), -Math.sin((th * Math.PI) / 180)];
-    const [cx0, cy0] = [CFG.cx + u[0] * 322, CFG.cy + u[1] * 322];
+    const [cx0, cy0] = [CFG.cx + u[0] * 270, CFG.cy + u[1] * 270];
     cell.coreGrad.setAttribute("cx", cx0.toFixed(1));
     cell.coreGrad.setAttribute("cy", cy0.toFixed(1));
-    cell.coreGrad.setAttribute("r", "150");
+    cell.coreGrad.setAttribute("r", "235");
     cell.core.setAttribute("cx", cx0.toFixed(1));
     cell.core.setAttribute("cy", cy0.toFixed(1));
-    cell.core.setAttribute("r", "150");
+    cell.core.setAttribute("r", "235");
     cell.core.setAttribute("opacity", (CFG.coreGain * s).toFixed(3));
 
     // Upper neighbours of the active cell darken toward the contact edge, as in the source frames.
@@ -651,6 +736,20 @@ function render(current) {
     cell.shade.setAttribute("d", d);
     const shadeK = th < 180 ? clamp(1.25 - Math.abs(rd - 1) * 1.6, 0, 1) : 0;
     cell.shade.setAttribute("opacity", (CFG.shadeGain * shadeK).toFixed(3));
+
+    cell.coolGrad.setAttribute("x1", (mx0 + vv[0] * half * 0.1).toFixed(1));
+    cell.coolGrad.setAttribute("y1", (my0 + vv[1] * half * 0.1).toFixed(1));
+    cell.coolGrad.setAttribute("x2", (mx0 + vv[0] * half * 1.05).toFixed(1));
+    cell.coolGrad.setAttribute("y2", (my0 + vv[1] * half * 1.05).toFixed(1));
+    cell.cool.setAttribute("d", d);
+    const coolK = th > 180 ? clamp(1.25 - Math.abs(rd + 1) * 1.6, 0, 1) : 0;
+    cell.cool.setAttribute("opacity", (CFG.coolGain * coolK).toFixed(3));
+
+    hubLight(cell, u, d, s);
+    cell.rimGrad.setAttribute("x1", (CFG.cx + u[0] * CFG.dIn).toFixed(1));
+    cell.rimGrad.setAttribute("y1", (CFG.cy + u[1] * CFG.dIn).toFixed(1));
+    cell.rimGrad.setAttribute("x2", (CFG.cx + u[0] * (dOut + 4)).toFixed(1));
+    cell.rimGrad.setAttribute("y2", (CFG.cy + u[1] * (dOut + 4)).toFixed(1));
 
     const [sx0, sy0] = [CFG.cx + u[0] * 262, CFG.cy + u[1] * 262];
     cell.spillGrad.setAttribute("cx", sx0.toFixed(1));

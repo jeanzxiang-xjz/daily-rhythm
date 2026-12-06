@@ -75,6 +75,10 @@ body {
   pointer-events: none;
 }
 
+.edges {
+  filter: blur(1.2px);
+}
+
 .grain {
   inset: 0;
   background-image: url("grain.png");
