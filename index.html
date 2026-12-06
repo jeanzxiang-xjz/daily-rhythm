@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Daily Rhythm</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="frame" id="frame">
+    <div class="stage" id="stage">
+      <div class="sky" id="sky"></div>
+      <div class="fog" id="fog"></div>
+      <div class="grain"></div>
+      <div class="bloom" id="bloom"></div>
+      <div class="bloom hot" id="bloomHot"></div>
+      <div class="petals" id="petals"></div>
+      <svg class="dial" id="dial" viewBox="0 0 1080 1920" width="1080" height="1920" aria-hidden="true"></svg>
+      <div class="callout" id="callout">
+        <span id="bigTime">10:00</span>
+        <i class="leader" aria-hidden="true"></i>
+      </div>
+      <header class="hud">
+        <div class="kicker">DAILY RHYTHM</div>
+        <div class="sub" id="sub">10:00 · Focus · 09-12</div>
+      </header>
+    </div>
+  </main>
+  <p class="credit" id="credit">
+    Visual study of 界面之外 · 玻璃时轮. Not an official product.
+    <span id="hint">Click for sound · drag to turn the day</span>
+  </p>
+  <audio id="bed" src="audio/day.mp3" loop preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
